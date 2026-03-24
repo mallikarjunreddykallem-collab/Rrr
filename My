@@ -1,0 +1,3166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mayuri WB">
+<meta name="application-name" content="Mayuri Weigh Bridge">
+<meta name="theme-color" content="#f5a623">
+<meta name="msapplication-TileColor" content="#080c18">
+<meta name="msapplication-TileImage" content="/icons/icon-144.png">
+<meta name="description" content="Mayuri Weigh Bridge ® — Web-based weighbridge management with Bluetooth RS232, QR scanner and cloud sync.">
+<meta name="keywords" content="weighbridge, weighment, bluetooth, rs232, agriculture, mayuri">
+<meta name="author" content="Mayuri Weigh Bridge Systems">
+
+<!-- Open Graph (WhatsApp / social share) -->
+<meta property="og:title" content="Mayuri Weigh Bridge ®">
+<meta property="og:description" content="Web-based weighbridge management — Bluetooth RS232, QR scanner, cloud sync.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/icons/icon-512.png">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="/manifest.json">
+
+<!-- Apple Touch Icons -->
+<link rel="apple-touch-icon" href="/icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="72x72"  href="/icons/icon-72.png">
+<link rel="apple-touch-icon" sizes="96x96"  href="/icons/icon-96.png">
+<link rel="apple-touch-icon" sizes="128x128" href="/icons/icon-128.png">
+<link rel="apple-touch-icon" sizes="144x144" href="/icons/icon-144.png">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png">
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32"   href="/icons/icon-96.png">
+<link rel="shortcut icon" href="/icons/icon-96.png">
+
+<title>Mayuri Weigh Bridge ® v1.0.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+
+<!-- Service Worker Registration -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => {
+          console.log('[PWA] Service worker registered:', reg.scope);
+          // Listen for background sync ready signal
+          navigator.serviceWorker.addEventListener('message', e => {
+            if (e.data?.type === 'SYNC_READY') {
+              if (typeof syncNow === 'function') syncNow();
+            }
+          });
+        })
+        .catch(err => console.warn('[PWA] SW registration failed:', err));
+    });
+  }
+  // Handle ?tab= deep links from PWA shortcuts
+  window.addEventListener('DOMContentLoaded', () => {
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (tab && typeof goTab === 'function') goTab(tab);
+  });
+</script>
+<style>
+  :root {
+    --bg: #080c18; --bg2: #0d1424; --card: #111b32; --panel: #0e1628;
+    --gold: #f5a623; --gold2: #c4841c; --cyan: #00d4ff; --cyan2: #0094bb;
+    --green: #00e676; --red: #ff4757; --orange: #ffa502;
+    --t1: #e8eaf6; --t2: #7b8db0; --t3: #3a4a6b;
+    --b1: #182040; --b2: #243360;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{height:100%;height:-webkit-fill-available}
+  body{font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;min-height:-webkit-fill-available;overflow-x:hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    -webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;
+    touch-action:pan-y;
+    overscroll-behavior:none;
+  }
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 15% 0%,rgba(0,212,255,.07) 0%,transparent 45%),radial-gradient(ellipse at 85% 100%,rgba(245,166,35,.05) 0%,transparent 45%);pointer-events:none;z-index:0}
+
+  /* ─── HEADER ─── */
+  .hdr{background:linear-gradient(135deg,#080c18,#0c1530);border-bottom:2px solid var(--gold);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 24px rgba(245,166,35,.18)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .bico{width:42px;height:42px;background:linear-gradient(135deg,var(--gold),#d4810a);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 18px rgba(245,166,35,.35)}
+  .bname{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:var(--gold);letter-spacing:2px;text-transform:uppercase;line-height:1}
+  .bsub{font-size:9px;color:var(--t2);letter-spacing:2.5px;text-transform:uppercase}
+  .btbtn{background:var(--card);border:1px solid var(--b2);border-radius:8px;padding:7px 13px;color:var(--t2);font-size:11px;font-family:'Exo 2',sans-serif;font-weight:700;letter-spacing:1px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .2s}
+  .btbtn:active{transform:scale(.94)}
+  .btbtn.conn{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 16px rgba(0,212,255,.25)}
+  .btbtn.err{border-color:var(--red);color:var(--red)}
+  .btdot{width:7px;height:7px;border-radius:50%;background:var(--t3);transition:all .3s}
+  .btbtn.conn .btdot{background:var(--cyan);box-shadow:0 0 7px var(--cyan);animation:blink 2s infinite}
+  .btbtn.err .btdot{background:var(--red)}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ─── TABS ─── */
+  .tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--b1);position:sticky;top:69px;z-index:99}
+  .tab{flex:1;padding:10px 4px;text-align:center;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--t3);cursor:pointer;text-transform:uppercase;border-bottom:2px solid transparent;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tab .ti{font-size:17px}
+  .tab.on{color:var(--gold);border-bottom-color:var(--gold)}
+
+  /* ─── PAGES ─── */
+  .pg{display:none;padding:16px;position:relative;z-index:1}
+  .pg.on{display:block}
+
+  /* ─── LIVE WEIGHT ─── */
+  .wcard{background:var(--card);border:1px solid var(--b2);border-radius:16px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+  .wcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+  .wlabel{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--t2);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .wlabel .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.5s infinite}
+  .wval{font-family:'Share Tech Mono',monospace;font-size:38px;color:var(--green);text-shadow:0 0 28px rgba(0,230,118,.45),0 0 60px rgba(0,230,118,.18);line-height:1;letter-spacing:-1px;transition:color .2s}
+  .wval.motion{color:var(--orange);text-shadow:0 0 28px rgba(255,165,2,.45)}
+  .wval.zero{color:var(--t2);text-shadow:none}
+  .wunit{font-family:'Rajdhani',sans-serif;font-size:20px;color:var(--t2);margin-left:6px;vertical-align:bottom;line-height:1.6}
+  .wsrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sbadge{font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 11px;border-radius:20px;text-transform:uppercase}
+  .s-stable{background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+  .s-motion{background:rgba(255,165,2,.12);color:var(--orange);border:1px solid rgba(255,165,2,.3)}
+  .s-zero{background:rgba(0,212,255,.1);color:var(--cyan);border:1px solid rgba(0,212,255,.25)}
+  .s-err{background:rgba(255,71,87,.1);color:var(--red);border:1px solid rgba(255,71,87,.25)}
+  .tzbtn{margin-left:auto;background:rgba(245,166,35,.1);border:1px solid var(--gold2);color:var(--gold);border-radius:20px;padding:4px 14px;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s}
+  .tzbtn:active{background:rgba(245,166,35,.22);transform:scale(.95)}
+
+  /* ─── SECTION TITLE ─── */
+  .stitle{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .stitle::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--gold2),transparent)}
+
+  /* ─── FORM ─── */
+  .fg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .fg1{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t2);font-weight:700}
+  .fld input,.fld select{background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:14px;font-family:'Exo 2',sans-serif;font-weight:500;outline:none;transition:border-color .2s;width:100%}
+  .fld input:focus,.fld select:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,212,255,.1)}
+  .fld select option{background:var(--panel)}
+
+  /* ─── CAPTURE BUTTONS ─── */
+  .caprow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .capbtn{background:var(--card);border:1px solid var(--b2);border-radius:12px;padding:14px 10px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}
+  .capbtn:active{transform:scale(.95)}
+  .capbtn.gross{border-color:var(--gold2);background:rgba(245,166,35,.06)}
+  .capbtn.tare{border-color:var(--cyan2);background:rgba(0,212,255,.05)}
+  .capbtn.captured::after{content:'✓';position:absolute;top:6px;right:8px;font-size:11px;color:var(--green)}
+  .clbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t2)}
+  .cval{font-family:'Share Tech Mono',monospace;font-size:19px;color:var(--gold);font-weight:400}
+  .capbtn.tare .cval{color:var(--cyan)}
+  .cico{font-size:20px}
+
+  /* ─── NET WEIGHT ─── */
+  .netbar{background:var(--card);border:1px solid var(--b2);border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .netlbl{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--t2)}
+  .netsub{font-size:9px;color:var(--t3);margin-top:2px;letter-spacing:1px}
+  .netval{font-family:'Share Tech Mono',monospace;font-size:28px;color:var(--green);text-shadow:0 0 14px rgba(0,230,118,.35)}
+  .netunit{color:var(--t2);font-size:14px;margin-left:4px}
+
+  /* ─── ACTION BUTTONS ─── */
+  .arow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .abtn{padding:14px;border-radius:12px;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:none;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+  .abtn:active{transform:scale(.95)}
+  .a-save{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#080c18;box-shadow:0 4px 14px rgba(245,166,35,.28)}
+  .a-print{background:var(--card);border:1px solid var(--b2);color:var(--t1)}
+  .a-clear{background:rgba(255,71,87,.1);border:1px solid rgba(255,71,87,.3);color:var(--red);grid-column:span 2;font-size:13px;padding:10px}
+
+  /* ─── RECORDS ─── */
+  .statsrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .stcard{background:var(--card);border:1px solid var(--b1);border-radius:10px;padding:10px;text-align:center}
+  .stval{font-family:'Share Tech Mono',monospace;font-size:18px;color:var(--gold);line-height:1;margin-bottom:4px}
+  .stlbl{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--t3)}
+  .sbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--b2);border-radius:10px;padding:0 12px;margin-bottom:12px}
+  .sbar input{flex:1;background:transparent;border:none;outline:none;padding:11px 0;color:var(--t1);font-family:'Exo 2',sans-serif;font-size:14px}
+  .chips{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+  .chip{background:var(--card);border:1px solid var(--b1);border-radius:20px;padding:5px 13px;font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;white-space:nowrap;transition:all .2s}
+  .chip.on{background:rgba(245,166,35,.1);border-color:var(--gold);color:var(--gold)}
+  .rcard{background:var(--card);border:1px solid var(--b1);border-radius:12px;padding:14px;margin-bottom:9px;cursor:pointer;transition:background .2s;position:relative;overflow:hidden}
+  .rcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+  .rcard:active{background:rgba(245,166,35,.05)}
+  .rtop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+  .rvno{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:var(--gold);letter-spacing:1px}
+  .rtno{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--t2)}
+  .rwts{display:flex;gap:16px;margin-bottom:6px}
+  .rwi{display:flex;flex-direction:column;gap:1px}
+  .rwlbl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3)}
+  .rwval{font-family:'Share Tech Mono',monospace;font-size:15px;color:var(--t1)}
+  .rwval.net{color:var(--green)}
+  .rbot{display:flex;justify-content:space-between;align-items:center}
+  .rmeta{font-size:11px;color:var(--t2)}
+  .rmat{font-size:11px;font-weight:700;color:var(--cyan);background:rgba(0,212,255,.08);padding:2px 8px;border-radius:10px}
+
+  /* ─── BLUETOOTH PAGE ─── */
+  .btcard{background:var(--card);border:1px solid var(--b2);border-radius:16px;padding:22px 18px;margin-bottom:14px;text-align:center;position:relative;overflow:hidden;min-height:160px}
+  .btico{font-size:46px;display:block;margin-bottom:10px;position:relative;z-index:1}
+  .btdname{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--t1);margin-bottom:3px;position:relative;z-index:1}
+  .btcst{font-size:11px;letter-spacing:2px;text-transform:uppercase;position:relative;z-index:1}
+  .btcst.conn{color:var(--green)}
+  .btcst.disc{color:var(--t3)}
+  .btcst.err{color:var(--red)}
+  .btcst.busy{color:var(--orange)}
+  .pring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:90px;height:90px;border-radius:50%;border:1.5px solid var(--cyan);opacity:0;animation:pring 2.4s infinite}
+  .pring:nth-child(2){animation-delay:.8s}
+  .pring:nth-child(3){animation-delay:1.6s}
+  @keyframes pring{0%{transform:translate(-50%,-50%) scale(.5);opacity:.5}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}
+  .scanbtn{width:100%;padding:16px;background:linear-gradient(135deg,#009ab8,var(--cyan2));border:none;border-radius:12px;color:#080c18;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-bottom:12px;box-shadow:0 0 18px rgba(0,212,255,.25)}
+  .scanbtn:active{transform:scale(.97)}
+  .scanbtn:disabled{opacity:.55;cursor:not-allowed}
+  .devlist{background:var(--card);border:1px solid var(--b1);border-radius:12px;overflow:hidden}
+  .devitem{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--b1);cursor:pointer;transition:background .2s}
+  .devitem:last-child{border-bottom:none}
+  .devitem:active{background:rgba(0,212,255,.06)}
+  .devico{font-size:24px}
+  .devinf{flex:1}
+  .devname{font-size:14px;font-weight:600;color:var(--t1)}
+  .devaddr{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--t2);margin-top:2px}
+  .devsig{font-size:11px;color:var(--green)}
+  /* Serial Settings */
+  .ssbox{background:var(--card);border:1px solid var(--b1);border-radius:12px;overflow:hidden;margin-bottom:14px}
+  .ssrow{display:flex;align-items:center;padding:11px 15px;border-bottom:1px solid var(--b1)}
+  .ssrow:last-child{border-bottom:none}
+  .sslbl{flex:1;font-size:13px;color:var(--t1)}
+  .ssrow select{background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 10px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none}
+  .rawmon{background:var(--card);border:1px solid var(--b1);border-radius:12px;padding:12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--green);line-height:1.9;min-height:90px;max-height:150px;overflow-y:auto;word-break:break-all}
+
+  /* ─── SETTINGS ─── */
+  .sgrp{background:var(--card);border:1px solid var(--b1);border-radius:12px;overflow:hidden;margin-bottom:14px}
+  .sgrpt{padding:9px 15px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--t2);font-weight:700;background:rgba(255,255,255,.02);border-bottom:1px solid var(--b1)}
+  .sitm{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--b1)}
+  .sitm:last-child{border-bottom:none}
+  .sico{font-size:20px;width:26px;text-align:center}
+  .stxt{flex:1}
+  .snm{font-size:13px;font-weight:500;color:var(--t1)}
+  .sdesc{font-size:11px;color:var(--t2);margin-top:1px}
+  .sctl select,.sctl input{background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 10px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none}
+  .txbtn{background:var(--card);border:1px solid var(--b1);border-radius:12px;padding:12px 10px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .txbtn:active{transform:scale(.95)}
+  .txbtn.on{border-color:var(--gold);background:rgba(245,166,35,.08)}
+  .txlbl{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;color:var(--t2);letter-spacing:1px;text-transform:uppercase}
+  .txbtn.on .txlbl{color:var(--gold)}
+  .txsub{font-size:9px;letter-spacing:1px;color:var(--t3);text-transform:uppercase}
+  .pbadge{font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:10px;text-transform:uppercase;background:rgba(255,165,2,.12);color:var(--orange);border:1px solid rgba(255,165,2,.3)}
+  .cbadge{font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:10px;text-transform:uppercase;background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+  .lres-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel);border:1px solid var(--b2);border-radius:8px;margin-bottom:7px;cursor:pointer;transition:background .2s}
+  .lres-item:active{background:rgba(0,212,255,.08)}
+  .lres-vno{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--gold)}
+  .lres-info{flex:1;font-size:11px;color:var(--t2);line-height:1.6}
+  .lres-gross{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--orange)}
+  /* ─── SCANNER ─── */
+  .scan-card{background:var(--card);border:1px solid var(--b2);border-radius:16px;overflow:hidden;margin-bottom:14px;position:relative}
+  #scanViewport{position:relative;width:100%;background:#000;min-height:260px;display:flex;align-items:center;justify-content:center}
+  #qr-reader{width:100%!important;border:none!important}
+  #qr-reader video{width:100%!important;height:auto!important;display:block}
+  #qr-reader img{display:none!important}
+  /* Hide the default html5-qrcode UI chrome */
+  #qr-reader__scan_region{border:none!important}
+  #qr-reader__dashboard{display:none!important}
+  .scan-frame{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+  .sf-corner{position:absolute;width:28px;height:28px;border-color:var(--cyan);border-style:solid}
+  .tl{top:18px;left:18px;border-width:3px 0 0 3px;border-radius:4px 0 0 0}
+  .tr{top:18px;right:18px;border-width:3px 3px 0 0;border-radius:0 4px 0 0}
+  .bl{bottom:18px;left:18px;border-width:0 0 3px 3px;border-radius:0 0 0 4px}
+  .br{bottom:18px;right:18px;border-width:0 3px 3px 0;border-radius:0 0 4px 0}
+  .scan-line{position:absolute;left:18px;right:18px;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 8px var(--cyan);top:50%;animation:scanMove 2s ease-in-out infinite;display:none}
+  .scan-line.active{display:block}
+  @keyframes scanMove{0%{top:20%}50%{top:80%}100%{top:20%}}
+  .scan-hint{padding:10px 14px;font-size:12px;color:var(--t2);text-align:center;background:rgba(0,0,0,.4);letter-spacing:.5px}
+  .scn-btn{padding:13px;border-radius:12px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:none;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+  .scn-btn:active{transform:scale(.95)}
+  .scn-btn.start{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#080c18;grid-column:span 2;box-shadow:0 4px 14px rgba(0,212,255,.25)}
+  .scn-btn.stop{background:rgba(255,71,87,.15);border:1px solid rgba(255,71,87,.3);color:var(--red)}
+  .scn-btn.torch{background:rgba(255,165,2,.12);border:1px solid rgba(255,165,2,.3);color:var(--orange)}
+  .scan-result-card{background:var(--panel);border:1px solid var(--b2);border-radius:12px;padding:14px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--t1);line-height:1.9}
+  .scan-result-card .sr-row{display:flex;gap:8px}
+  .scan-result-card .sr-key{color:var(--t2);min-width:80px}
+  .scan-result-card .sr-val{color:var(--t1);font-weight:bold}
+  .scan-result-card .sr-val.net{color:var(--green);font-size:15px}
+  .scan-hist-item{background:var(--card);border:1px solid var(--b1);border-radius:10px;padding:11px 13px;margin-bottom:8px;cursor:pointer;transition:background .2s;display:flex;align-items:center;gap:10px}
+  .scan-hist-item:active{background:rgba(0,212,255,.06)}
+  .shi-ico{font-size:22px}
+  .shi-info{flex:1}
+  .shi-ticket{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--gold)}
+  .shi-meta{font-size:11px;color:var(--t2);margin-top:1px}
+  .shi-time{font-size:10px;color:var(--t3);font-family:'Share Tech Mono',monospace}
+  /* ─── SYNC PAGE ─── */
+  .sync-status-card{background:var(--card);border:1px solid var(--b2);border-radius:16px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden}
+  .sync-status-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+  .sync-dot{width:12px;height:12px;border-radius:50%;background:var(--t3);flex-shrink:0;transition:all .3s}
+  .sync-dot.ok{background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite}
+  .sync-dot.busy{background:var(--orange);box-shadow:0 0 8px var(--orange);animation:blink .5s infinite}
+  .sync-dot.err{background:var(--red);box-shadow:0 0 8px var(--red)}
+  .sync-act-btn{flex:1;padding:9px 6px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid var(--b2);background:var(--panel);color:var(--t2);transition:all .2s}
+  .sync-act-btn:active{transform:scale(.95)}
+  .sync-act-btn.primary{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#080c18;border:none;box-shadow:0 3px 12px rgba(0,212,255,.2);flex:2}
+  .prov-btn{background:var(--card);border:1px solid var(--b1);border-radius:12px;padding:12px 8px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .prov-btn:active{transform:scale(.94)}
+  .prov-btn.on{border-color:var(--cyan);background:rgba(0,212,255,.08);box-shadow:0 0 12px rgba(0,212,255,.15)}
+  .prov-lbl{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--t2);text-align:center}
+  .prov-btn.on .prov-lbl{color:var(--cyan)}
+  .sync-cfg{margin-bottom:14px}
+  .sync-test-btn{width:100%;padding:12px;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border:1px solid var(--cyan2);background:rgba(0,212,255,.08);color:var(--cyan);transition:all .2s;margin-top:8px}
+  .sync-test-btn:active{transform:scale(.97);background:rgba(0,212,255,.18)}
+
+  /* ─── MULTI-WEIGHMENT ─── */
+  .wt-row{background:var(--card);border:1px solid var(--b1);border-radius:12px;padding:12px 14px;margin-bottom:8px;position:relative}
+  .wt-row-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .wt-row-num{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:700;color:var(--gold);letter-spacing:1px;text-transform:uppercase}
+  .wt-row-label{flex:1;font-size:12px;color:var(--t2)}
+  .wt-del-btn{background:transparent;border:none;color:var(--t3);font-size:16px;cursor:pointer;padding:0 2px;line-height:1}
+  .wt-del-btn:active{color:var(--red)}
+  .wt-caps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .wt-capbtn{background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 8px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .wt-capbtn:active{transform:scale(.95)}
+  .wt-capbtn.g{border-color:var(--gold2);background:rgba(245,166,35,.06)}
+  .wt-capbtn.t{border-color:var(--cyan2);background:rgba(0,212,255,.05)}
+  .wt-capbtn.g.captured{border-color:var(--gold);box-shadow:0 0 8px rgba(245,166,35,.2)}
+  .wt-capbtn.t.captured{border-color:var(--cyan);box-shadow:0 0 8px rgba(0,212,255,.2)}
+  .wt-clbl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t2)}
+  .wt-cval{font-family:'Share Tech Mono',monospace;font-size:17px;color:var(--gold)}
+  .wt-capbtn.t .wt-cval{color:var(--cyan)}
+  .wt-net{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,230,118,.06);border:1px solid rgba(0,230,118,.15);border-radius:8px}
+  .wt-net-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--t2)}
+  .wt-net-val{font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--green)}
+  .wt-mat-row{margin-bottom:8px}
+  /* Manual entry row */
+  .wt-manual{display:flex;gap:6px;margin-top:8px;align-items:center;background:rgba(255,255,255,.03);border:1px solid var(--b1);border-radius:8px;padding:6px 10px}
+  .wt-manual-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t2);white-space:nowrap}
+  .wt-manual-inp{flex:1;background:transparent;border:none;border-bottom:1px solid var(--b2);color:var(--t1);font-family:'Share Tech Mono',monospace;font-size:15px;padding:3px 4px;outline:none;text-align:right;width:0}
+  .wt-manual-unit{font-size:11px;color:var(--t2);margin-left:2px}
+  .wt-manual-set{background:var(--gold);border:none;border-radius:6px;padding:5px 10px;color:#080c18;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .wt-manual-set:active{transform:scale(.93)}
+  .wt-manual-set.tare{background:var(--cyan2);color:#080c18}
+
+  /* datalist input styling */
+  input[list]{background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:14px;font-family:'Exo 2',sans-serif;font-weight:500;outline:none;width:100%}
+  input[list]:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,212,255,.1)}
+
+  .tog{width:42px;height:24px;background:var(--b2);border-radius:12px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+  .tog.on{background:var(--green)}
+  .tog::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .tog.on::after{transform:translateX(18px)}
+
+  /* ─── PERMISSION CHIPS ─── */
+  .perm-chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 8px;background:var(--card);border:1px solid var(--b1);border-radius:8px;cursor:pointer;transition:background .2s;flex-shrink:0;min-width:46px}
+  .perm-chip:active{background:var(--panel)}
+  .perm-chip span:first-child{font-size:14px}
+
+  /* ─── PRINTER TYPE BUTTONS ─── */
+  .ptype-btn{flex-shrink:0;padding:7px 13px;border-radius:20px;font-family:'Exo 2',sans-serif;font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;border:1px solid var(--b2);background:var(--card);color:var(--t2);transition:all .2s;white-space:nowrap}
+  .ptype-btn:active{transform:scale(.94)}
+  .ptype-btn.on{border-color:var(--gold);background:rgba(245,166,35,.12);color:var(--gold)}
+
+  /* ─── MODAL ─── */
+  /* ─── PRINT TEMPLATES ─── */
+  .tmpl-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+  .tmpl-tab{flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:1px solid var(--b2);background:var(--card);color:var(--t2);transition:all .2s}
+  .tmpl-tab.on{background:rgba(245,166,35,.12);border-color:var(--gold);color:var(--gold)}
+  /* Template 1: Classic monospaced */
+  .t1{background:#fff;color:#000;border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:11px;line-height:1.8;margin-bottom:12px}
+  .t1 .th{text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px;font-weight:bold}
+  .t1 .tf{border-top:1px dashed #999;padding-top:6px;margin-top:8px;text-align:center;font-size:10px}
+  /* Template 2: Modern card */
+  .t2{background:#fff;color:#111;border-radius:10px;padding:16px;margin-bottom:12px;font-family:'Arial',sans-serif;font-size:12px}
+  .t2 .th2{background:#111;color:#fff;padding:10px 14px;border-radius:7px 7px 0 0;margin:-16px -16px 12px;text-align:center}
+  .t2 .th2-name{font-size:15px;font-weight:bold;letter-spacing:1px}
+  .t2 .th2-sub{font-size:10px;opacity:.7;margin-top:2px}
+  .t2 .row2{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:5px 0}
+  .t2 .lbl2{color:#666;font-size:11px}
+  .t2 .val2{font-weight:600;font-size:12px;text-align:right}
+  .t2 .netrow{background:#f0fff4;border-radius:6px;padding:8px 10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+  .t2 .netlbl2{font-size:11px;color:#2d6a4f;font-weight:700}
+  .t2 .netval2{font-size:18px;font-weight:bold;color:#1b4332}
+  .t2 .tf2{text-align:center;font-size:10px;color:#999;margin-top:10px;padding-top:8px;border-top:1px dashed #ddd}
+  /* Template 3: Thermal/Receipt (narrow) */
+  .t3{background:#fff;color:#000;border-radius:4px;padding:12px 10px;margin-bottom:12px;font-family:'Courier New',monospace;font-size:10px;line-height:1.9;max-width:280px;margin-left:auto;margin-right:auto;border:1px dashed #ccc}
+  .t3 .th3{text-align:center;margin-bottom:6px}
+  .t3 .sep{border-top:1px dashed #000;margin:5px 0}
+  .t3 .netline{font-size:13px;font-weight:bold;text-align:center;padding:4px 0;border-top:2px solid #000;border-bottom:2px solid #000;margin:6px 0}
+  /* Template 4: Professional invoice */
+  .t4{background:#fff;color:#1a1a2e;border-radius:8px;padding:0;margin-bottom:12px;font-family:'Arial',sans-serif;font-size:11px;overflow:hidden}
+  .t4 .th4{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+  .t4 .th4-name{font-size:14px;font-weight:bold;letter-spacing:1px}
+  .t4 .th4-ticket{font-family:'Courier New',monospace;font-size:16px;color:#f5a623;font-weight:bold}
+  .t4 .t4body{padding:12px 14px}
+  .t4 .t4grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:10px}
+  .t4 .t4cell{display:flex;flex-direction:column}
+  .t4 .t4lbl{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#888;margin-bottom:1px}
+  .t4 .t4val{font-size:12px;font-weight:600;color:#1a1a2e}
+  .t4 .t4wts{background:#f8f9fa;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+  .t4 .t4wrow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eee;font-size:11px}
+  .t4 .t4wrow:last-child{border:none}
+  .t4 .t4net{background:#1a1a2e;color:#fff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center}
+  .t4 .t4netlbl{font-size:11px;letter-spacing:1px}
+  .t4 .t4netval{font-size:16px;font-weight:bold;color:#f5a623}
+
+  .moverlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;display:none;align-items:flex-end;justify-content:center}
+  .moverlay.on{display:flex}
+  .modal{background:var(--bg2);border:1px solid var(--b2);border-top-left-radius:20px;border-top-right-radius:20px;padding:20px;width:100%;max-width:500px;animation:sup .3s ease}
+  @keyframes sup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .mhdl{width:38px;height:4px;background:var(--b2);border-radius:2px;margin:0 auto 14px}
+  .mtitle{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--gold);letter-spacing:1px;margin-bottom:14px}
+  .tprev{background:#fff;color:#000;border-radius:8px;padding:15px;font-family:'Share Tech Mono',monospace;font-size:12px;line-height:1.85;margin-bottom:14px}
+  .tphdr{text-align:center;border-bottom:1px dashed #999;padding-bottom:8px;margin-bottom:8px;font-weight:bold}
+  .tpftr{border-top:1px dashed #999;padding-top:8px;margin-top:8px;text-align:center;font-size:10px}
+  .macts{display:flex;gap:10px}
+  .mbtn{flex:1;padding:13px;border-radius:10px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;transition:all .2s}
+  .mbtn:active{transform:scale(.95)}
+  .mbtn.pri{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#080c18}
+  .mbtn.sec{background:var(--card);border:1px solid var(--b2);color:var(--t2)}
+
+  /* ─── TOAST ─── */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card);border:1px solid var(--green);color:var(--green);padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;letter-spacing:.5px;z-index:300;transition:transform .3s,opacity .3s;opacity:0;white-space:nowrap;box-shadow:0 4px 20px rgba(0,230,118,.18)}
+  .toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.warn{border-color:var(--orange);color:var(--orange);box-shadow:0 4px 20px rgba(255,165,2,.18)}
+  .toast.err{border-color:var(--red);color:var(--red);box-shadow:0 4px 20px rgba(255,71,87,.18)}
+
+  /* ─── BT INFO BOX ─── */
+  .infobox{background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.2);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--t2);line-height:1.6}
+  .infobox strong{color:var(--cyan)}
+  .permwarn{background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.25);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--t2);line-height:1.6}
+  .permwarn strong{color:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- PWA Install Banner -->
+<div id="installBanner" style="display:none;background:linear-gradient(135deg,#0d1530,#111b32);border-bottom:1px solid var(--gold);padding:10px 16px;display:none;align-items:center;gap:10px;z-index:101;position:relative">
+  <img src="/icons/icon-72.png" style="width:32px;height:32px;border-radius:8px" alt="icon">
+  <div style="flex:1">
+    <div style="font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;color:var(--gold);letter-spacing:1px">ADD TO HOME SCREEN</div>
+    <div style="font-size:11px;color:var(--t2)">Install Mayuri Weigh Bridge for offline use</div>
+  </div>
+  <button id="installBtn" style="background:var(--gold);border:none;border-radius:8px;padding:7px 14px;color:#080c18;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;cursor:pointer">INSTALL</button>
+  <button onclick="document.getElementById('installBanner').style.display='none'" style="background:transparent;border:none;color:var(--t2);font-size:18px;cursor:pointer;padding:0 4px">✕</button>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="brand">
+    <div class="bico">⚖️</div>
+    <div>
+      <div class="bname">Mayuri Weigh Bridge <span style="font-size:11px;vertical-align:super;font-weight:400">®</span></div>
+      <div class="bsub">Since 1998</div>
+    </div>
+  </div>
+  <button class="btbtn" id="btToggle" onclick="toggleBT()">
+    <span class="btdot"></span>
+    <span id="btLbl">CONNECT</span>
+  </button>
+</header>
+<!-- Permission status bar (below header) -->
+<div id="permStatusBar" style="display:flex;gap:6px;padding:5px 14px;background:var(--bg2);border-bottom:1px solid var(--b1);overflow-x:auto;flex-wrap:nowrap"></div>
+
+<!-- TABS -->
+<nav class="tabs">
+  <div class="tab on" onclick="goTab('weigh')" id="tab-weigh"><span class="ti">⚖️</span>WEIGH</div>
+  <div class="tab" onclick="goTab('records')" id="tab-records"><span class="ti">📋</span>RECORDS</div>
+  <div class="tab" onclick="goTab('scan')" id="tab-scan"><span class="ti">📷</span>SCAN</div>
+  <div class="tab" onclick="goTab('sync')" id="tab-sync"><span class="ti">🔄</span>SYNC</div>
+  <div class="tab" onclick="goTab('bluetooth')" id="tab-bluetooth"><span class="ti">📡</span>BT</div>
+  <div class="tab" onclick="goTab('settings')" id="tab-settings"><span class="ti">⚙️</span>SETTINGS</div>
+</nav>
+
+<!-- ════════════════════════════════════════════════
+     WEIGH PAGE
+════════════════════════════════════════════════ -->
+<div class="pg on" id="pg-weigh">
+
+  <div class="wcard">
+    <div class="wlabel"><span class="live-dot"></span> LIVE WEIGHT READING</div>
+    <div>
+      <span class="wval zero" id="liveWt">000.00</span>
+      <span class="wunit" id="wtUnit">kg</span>
+    </div>
+    <div class="wsrow">
+      <span class="sbadge s-zero" id="wstatus">● ZERO</span>
+      <button class="tzbtn" onclick="doTare()">TARE ZERO</button>
+    </div>
+  </div>
+
+  <div class="stitle">Vehicle Details</div>
+  <div class="fg2">
+    <div class="fld"><label>Vehicle No.</label><input id="vNo" type="text" placeholder="MH-12-XX-0000" oninput="this.value=this.value.toUpperCase()"></div>
+    <div class="fld"><label>Ticket No.</label><input id="tNo" type="text" readonly></div>
+  </div>
+  <div class="fg1">
+    <div class="fld"><label>Commodity</label>
+      <input id="mat" type="text" placeholder="Type commodity..." list="matList" autocomplete="off">
+      <datalist id="matList">
+        <option>Sand</option><option>Gravel</option><option>Coal</option>
+        <option>Iron Ore</option><option>Wheat</option><option>Rice</option>
+        <option>Sugar</option><option>Cement</option><option>Steel</option>
+        <option>Cotton</option><option>Limestone</option><option>Fly Ash</option>
+        <option>Scrap Metal</option><option>Fertilizer</option><option>Salt</option>
+      </datalist>
+    </div>
+  </div>
+  <div class="fg2">
+    <div class="fld"><label>Party / Supplier</label><input id="pty" type="text" placeholder="Company / Party"></div>
+    <div class="fld"><label>Destination</label><input id="dst" type="text" placeholder="Destination"></div>
+  </div>
+  <div class="fg2">
+    <div class="fld">
+      <label>No. of Tyres</label>
+      <select id="tyres" onchange="const ow=document.getElementById('tyresOtherWrap'),rw=document.getElementById('rmkWrap');ow.style.display=this.value==='other'?'flex':'none';rw.style.display=this.value==='other'?'none':'';">
+        <option value="">Select...</option>
+        <option value="4">4 &nbsp;– Light Vehicle</option>
+        <option value="6">6 &nbsp;– Small Truck</option>
+        <option value="10">10 – Medium Truck</option>
+        <option value="12">12 – Large Truck</option>
+        <option value="14">14 – Heavy Truck</option>
+        <option value="16">16 – Trailer</option>
+        <option value="18">18 – Semi Trailer</option>
+        <option value="22">22 – Heavy Trailer</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="fld" id="tyresOtherWrap" style="display:none">
+      <label>Custom Tyre Count</label>
+      <input id="tyresOther" type="number" min="2" max="40" placeholder="e.g. 20">
+    </div>
+    <div class="fld" id="rmkWrap">
+      <label>Remarks</label>
+      <input id="rmk" type="text" placeholder="Optional remarks...">
+    </div>
+  </div>
+
+  <!-- Dynamic remote fields injected here -->
+  <div id="remoteFields"></div>
+
+  <!-- Complete Transaction lookup -->
+  <div id="completeBanner" style="display:none;background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.25);border-radius:12px;padding:12px 14px;margin-bottom:14px">
+    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);font-weight:700;margin-bottom:8px">⚡ COMPLETE PENDING TRANSACTION</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:10px">This vehicle has a pending first weighment. Capture tare weight to complete.</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--gold)" id="pendVNo">–</span>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--t2)" id="pendTNo">–</span>
+      <span style="font-size:11px;color:var(--t2)" id="pendGross">Gross: –</span>
+      <button onclick="cancelComplete()" style="margin-left:auto;background:transparent;border:1px solid rgba(255,71,87,.3);color:var(--red);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;font-family:'Exo 2',sans-serif">✕ CANCEL</button>
+    </div>
+  </div>
+
+  <div class="stitle" style="margin-bottom:10px">
+    <span>Transaction Mode</span>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+    <button class="txbtn on" id="txBtn1" onclick="setTxMode('new')">
+      <span style="font-size:16px">🆕</span>
+      <span class="txlbl">New Entry</span>
+      <span class="txsub">First Weighment</span>
+    </button>
+    <button class="txbtn" id="txBtn2" onclick="setTxMode('complete')">
+      <span style="font-size:16px">✅</span>
+      <span class="txlbl">Complete</span>
+      <span class="txsub">Second Weighment</span>
+    </button>
+  </div>
+
+  <!-- Complete lookup panel -->
+  <div id="lookupPanel" style="display:none;background:var(--card);border:1px solid var(--b2);border-radius:12px;padding:14px;margin-bottom:14px">
+    <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--t2);font-weight:700;margin-bottom:10px">🔍 LOOKUP PENDING TRANSACTION</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <input id="lookupQ" type="text" placeholder="Ticket No. or Vehicle No." oninput="this.value=this.value.toUpperCase();lookupSearch()"
+        style="flex:1;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:14px;font-family:'Exo 2',sans-serif;outline:none">
+      <button onclick="lookupSearch()" style="background:var(--cyan2);border:none;border-radius:8px;padding:10px 14px;color:#080c18;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;cursor:pointer;letter-spacing:1px">FIND</button>
+    </div>
+    <div id="lookupResults"></div>
+  </div>
+
+  <div class="stitle">Weighments
+    <span style="font-size:10px;font-weight:400;letter-spacing:1px;color:var(--t2);text-transform:none;margin-left:4px">Add as many as needed</span>
+  </div>
+
+  <!-- Weighment rows list -->
+  <div id="weighmentList" style="margin-bottom:10px"></div>
+
+  <!-- Add weighment button -->
+  <button onclick="addWeighment()" id="addWtBtn"
+    style="width:100%;padding:12px;border-radius:10px;border:1px dashed var(--b2);background:transparent;color:var(--cyan);font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
+    ＋ ADD WEIGHMENT
+  </button>
+
+  <!-- Net summary bar -->
+  <div class="netbar" id="netSummaryBar" style="display:none">
+    <div>
+      <div class="netlbl">Total Net Weight</div>
+      <div class="netsub" id="netSumBreakdown">–</div>
+    </div>
+    <div>
+      <span class="netval" id="netDisp">–</span>
+      <span class="netunit" id="netUnit">kg</span>
+    </div>
+  </div>
+
+  <div class="arow">
+    <button class="abtn a-save" id="saveBtn" onclick="saveRec()">💾 SAVE</button>
+    <button class="abtn a-print" onclick="showTicket()">🖨️ PRINT</button>
+    <button class="abtn a-clear" onclick="clearForm()">✕ CLEAR FORM</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     RECORDS PAGE
+════════════════════════════════════════════════ -->
+<div class="pg" id="pg-records">
+  <div class="statsrow">
+    <div class="stcard"><div class="stval" id="stTrips">0</div><div class="stlbl">Today Trips</div></div>
+    <div class="stcard"><div class="stval" id="stNet">0T</div><div class="stlbl">Total Net</div></div>
+    <div class="stcard"><div class="stval" id="stAvg">0</div><div class="stlbl">Avg Net kg</div></div>
+  </div>
+  <div class="sbar"><span>🔍</span><input type="text" id="srch" placeholder="Search vehicle, ticket, party..." oninput="renderRecs()"></div>
+  <div class="chips">
+    <div class="chip on" onclick="setFilt('all',this)">All</div>
+    <div class="chip" onclick="setFilt('today',this)">Today</div>
+    <div class="chip" onclick="setFilt('week',this)">This Week</div>
+    <div class="chip" onclick="setFilt('sand',this)">Sand</div>
+    <div class="chip" onclick="setFilt('coal',this)">Coal</div>
+  </div>
+  <div id="recList"></div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCAN PAGE
+════════════════════════════════════════════════ -->
+<div class="pg" id="pg-scan">
+
+  <div class="stitle">QR Code Scanner</div>
+
+  <!-- Camera viewfinder -->
+  <div class="scan-card">
+    <div id="scanViewport">
+      <div id="qr-reader"></div>
+      <div class="scan-frame">
+        <div class="sf-corner tl"></div><div class="sf-corner tr"></div>
+        <div class="sf-corner bl"></div><div class="sf-corner br"></div>
+        <div class="scan-line" id="scanLine"></div>
+      </div>
+    </div>
+    <div class="scan-hint" id="scanHint">Point camera at a Mayuri Weighbridge QR code</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+    <button class="scn-btn start" id="scanStartBtn" onclick="startScanner()">▶ START SCAN</button>
+    <button class="scn-btn stop" id="scanStopBtn" onclick="stopScanner()" style="display:none">■ STOP</button>
+    <button class="scn-btn torch" id="torchBtn" onclick="toggleTorch()" style="display:none">🔦 TORCH</button>
+  </div>
+
+  <!-- Result card -->
+  <div id="scanResult" style="display:none">
+    <div class="stitle">Scanned Ticket</div>
+    <div class="scan-result-card" id="scanResultCard"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+      <button class="abtn a-save" onclick="loadScannedTicket()" id="scanLoadBtn">⚖️ LOAD &amp; WEIGH</button>
+      <button class="abtn a-print" onclick="scanAgain()">🔄 SCAN AGAIN</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="stitle" style="margin-top:4px">Recent Scans</div>
+  <div id="scanHistory"><div style="text-align:center;color:var(--t3);padding:24px;font-size:13px">No scans yet</div></div>
+
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SYNC PAGE
+════════════════════════════════════════════════ -->
+<div class="pg" id="pg-sync">
+
+  <!-- Sync Status Bar -->
+  <div class="sync-status-card" id="syncStatusCard">
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:32px" id="syncIco">☁️</span>
+      <div style="flex:1">
+        <div style="font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:var(--t1)" id="syncProviderLabel">No Provider Configured</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:2px" id="syncStatusMsg">Configure a sync provider below</div>
+      </div>
+      <div class="sync-dot" id="syncDot"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="sync-act-btn primary" id="syncNowBtn" onclick="syncNow()">🔄 SYNC NOW</button>
+      <button class="sync-act-btn" onclick="syncPull()">⬇ PULL</button>
+      <button class="sync-act-btn" onclick="syncPush()">⬆ PUSH</button>
+    </div>
+    <div style="margin-top:10px;font-size:10px;color:var(--t3);font-family:'Share Tech Mono',monospace" id="syncLastTime">Last sync: Never</div>
+  </div>
+
+  <!-- Sync Stats -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+    <div class="stcard"><div class="stval" id="syncLocal">0</div><div class="stlbl">Local</div></div>
+    <div class="stcard"><div class="stval" id="syncPending">0</div><div class="stlbl">Unsynced</div></div>
+    <div class="stcard"><div class="stval" id="syncRemote">–</div><div class="stlbl">Remote</div></div>
+  </div>
+
+  <!-- Provider Selector -->
+  <div class="stitle">Sync Provider</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px">
+    <div class="prov-btn" id="prov-custom"   onclick="selectProvider('custom')">
+      <span style="font-size:20px">🌐</span><span class="prov-lbl">Custom API</span>
+    </div>
+    <div class="prov-btn" id="prov-firebase" onclick="selectProvider('firebase')">
+      <span style="font-size:20px">🔥</span><span class="prov-lbl">Firebase</span>
+    </div>
+    <div class="prov-btn" id="prov-supabase" onclick="selectProvider('supabase')">
+      <span style="font-size:20px">⚡</span><span class="prov-lbl">Supabase</span>
+    </div>
+    <div class="prov-btn" id="prov-sheets"   onclick="selectProvider('sheets')">
+      <span style="font-size:20px">📊</span><span class="prov-lbl">Google Sheets</span>
+    </div>
+    <div class="prov-btn" id="prov-local"    onclick="selectProvider('local')">
+      <span style="font-size:20px">🏠</span><span class="prov-lbl">Local Network</span>
+    </div>
+    <div class="prov-btn" id="prov-webhook"  onclick="selectProvider('webhook')">
+      <span style="font-size:20px">🪝</span><span class="prov-lbl">Webhook</span>
+    </div>
+  </div>
+
+  <!-- ── Custom API Config ── -->
+  <div class="sync-cfg" id="cfg-custom" style="display:none">
+    <div class="stitle">Custom REST API</div>
+    <div class="sgrp">
+      <div class="sitm"><span class="sico">🌐</span><div class="stxt"><div class="snm">API Base URL</div><div class="sdesc">e.g. https://api.yourserver.com/weighbridge</div></div></div>
+      <div style="padding:0 14px 12px"><input id="customUrl" type="url" placeholder="https://api.yourserver.com/weighbridge" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔑</span><div class="stxt"><div class="snm">API Key / Bearer Token</div></div></div>
+      <div style="padding:0 14px 12px"><input id="customKey" type="password" placeholder="Bearer token or API key" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">📡</span><div class="stxt"><div class="snm">Method</div></div><div class="sctl"><select id="customMethod"><option>POST</option><option>PUT</option><option>PATCH</option></select></div></div>
+    </div>
+    <button class="sync-test-btn" onclick="testConnection('custom')">⚡ TEST CONNECTION</button>
+  </div>
+
+  <!-- ── Firebase Config ── -->
+  <div class="sync-cfg" id="cfg-firebase" style="display:none">
+    <div class="stitle">Firebase Realtime DB / Firestore</div>
+    <div class="sgrp">
+      <div class="sitm"><span class="sico">🔥</span><div class="stxt"><div class="snm">Project ID</div></div></div>
+      <div style="padding:0 14px 12px"><input id="fbProjectId" type="text" placeholder="your-project-id" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔑</span><div class="stxt"><div class="snm">Web API Key</div></div></div>
+      <div style="padding:0 14px 12px"><input id="fbApiKey" type="password" placeholder="AIzaSy..." style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">📂</span><div class="stxt"><div class="snm">Collection / Path</div></div></div>
+      <div style="padding:0 14px 12px"><input id="fbCollection" type="text" placeholder="weighbridge/records" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔧</span><div class="stxt"><div class="snm">DB Type</div></div><div class="sctl"><select id="fbType"><option value="rtdb">Realtime DB</option><option value="firestore">Firestore</option></select></div></div>
+    </div>
+    <button class="sync-test-btn" onclick="testConnection('firebase')">⚡ TEST CONNECTION</button>
+  </div>
+
+  <!-- ── Supabase Config ── -->
+  <div class="sync-cfg" id="cfg-supabase" style="display:none">
+    <div class="stitle">Supabase</div>
+    <div class="sgrp">
+      <div class="sitm"><span class="sico">⚡</span><div class="stxt"><div class="snm">Project URL</div></div></div>
+      <div style="padding:0 14px 12px"><input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔑</span><div class="stxt"><div class="snm">Anon / Service Key</div></div></div>
+      <div style="padding:0 14px 12px"><input id="sbKey" type="password" placeholder="eyJhbGci..." style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">📋</span><div class="stxt"><div class="snm">Table Name</div></div></div>
+      <div style="padding:0 14px 12px"><input id="sbTable" type="text" placeholder="weighbridge_records" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+    </div>
+    <button class="sync-test-btn" onclick="testConnection('supabase')">⚡ TEST CONNECTION</button>
+  </div>
+
+  <!-- ── Google Sheets Config ── -->
+  <div class="sync-cfg" id="cfg-sheets" style="display:none">
+    <div class="stitle">Google Sheets (via Apps Script)</div>
+    <div class="infobox" style="font-size:11px;margin-bottom:10px">
+      <strong>Setup:</strong> In Google Sheets → Extensions → Apps Script, deploy a Web App that accepts POST with records JSON. Paste the deployment URL below.
+    </div>
+    <div class="sgrp">
+      <div class="sitm"><span class="sico">📊</span><div class="stxt"><div class="snm">Apps Script Web App URL</div></div></div>
+      <div style="padding:0 14px 12px"><input id="gsUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔑</span><div class="stxt"><div class="snm">Secret Key (optional)</div></div></div>
+      <div style="padding:0 14px 12px"><input id="gsKey" type="password" placeholder="Shared secret for auth" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+    </div>
+    <button class="sync-test-btn" onclick="testConnection('sheets')">⚡ TEST CONNECTION</button>
+  </div>
+
+  <!-- ── Local Network Config ── -->
+  <div class="sync-cfg" id="cfg-local" style="display:none">
+    <div class="stitle">Local Network Server</div>
+    <div class="infobox" style="font-size:11px;margin-bottom:10px">
+      Sync to a server on the same Wi-Fi network (e.g. a PC running a simple REST server).
+    </div>
+    <div class="sgrp">
+      <div class="sitm"><span class="sico">🏠</span><div class="stxt"><div class="snm">Server IP &amp; Port</div></div></div>
+      <div style="padding:0 14px 12px"><input id="localUrl" type="text" placeholder="http://192.168.1.100:3000/api/records" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔑</span><div class="stxt"><div class="snm">Auth Token (optional)</div></div></div>
+      <div style="padding:0 14px 12px"><input id="localKey" type="password" placeholder="Optional bearer token" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+    </div>
+    <button class="sync-test-btn" onclick="testConnection('local')">⚡ TEST CONNECTION</button>
+  </div>
+
+  <!-- ── Webhook Config ── -->
+  <div class="sync-cfg" id="cfg-webhook" style="display:none">
+    <div class="stitle">Webhook (Push Only)</div>
+    <div class="infobox" style="font-size:11px;margin-bottom:10px">
+      POST each new record to any webhook URL — Zapier, Make, n8n, Slack, etc.
+    </div>
+    <div class="sgrp">
+      <div class="sitm"><span class="sico">🪝</span><div class="stxt"><div class="snm">Webhook URL</div></div></div>
+      <div style="padding:0 14px 12px"><input id="whUrl" type="url" placeholder="https://hooks.zapier.com/..." style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">🔑</span><div class="stxt"><div class="snm">Secret Header (optional)</div></div></div>
+      <div style="padding:0 14px 12px"><input id="whSecret" type="password" placeholder="X-Webhook-Secret value" style="width:100%;background:var(--panel);border:1px solid var(--b2);border-radius:8px;padding:10px 12px;color:var(--t1);font-size:13px;font-family:'Exo 2',sans-serif;outline:none"></div>
+      <div class="sitm"><span class="sico">⚡</span><div class="stxt"><div class="snm">Auto-fire on Save</div><div class="sdesc">Send webhook on every new record</div></div><div class="sctl"><div class="tog" id="whAutoTog" onclick="this.classList.toggle('on')"></div></div></div>
+    </div>
+    <button class="sync-test-btn" onclick="testConnection('webhook')">⚡ TEST CONNECTION</button>
+  </div>
+
+  <!-- Auto Sync Settings -->
+  <div class="stitle" style="margin-top:4px">Sync Options</div>
+  <div class="sgrp">
+    <div class="sitm"><span class="sico">🔄</span><div class="stxt"><div class="snm">Auto Sync</div><div class="sdesc">Sync automatically after each save</div></div><div class="sctl"><div class="tog" id="autoSyncTog" onclick="this.classList.toggle('on')"></div></div></div>
+    <div class="sitm"><span class="sico">📶</span><div class="stxt"><div class="snm">WiFi Only</div><div class="sdesc">Only sync on WiFi connection</div></div><div class="sctl"><div class="tog on" id="wifiOnlyTog" onclick="this.classList.toggle('on')"></div></div></div>
+    <div class="sitm"><span class="sico">🔁</span><div class="stxt"><div class="snm">Conflict Resolution</div></div><div class="sctl"><select id="conflictMode"><option value="local">Local Wins</option><option value="remote">Remote Wins</option><option value="newest">Newest Wins</option></select></div></div>
+    <div class="sitm"><span class="sico">💾</span><div class="stxt"><div class="snm">Save Config</div><div class="sdesc">Store credentials in localStorage</div></div><div class="sctl"><button onclick="saveSyncConfig()" style="background:var(--gold);border:none;border-radius:6px;padding:6px 14px;color:#080c18;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;cursor:pointer">SAVE</button></div></div>
+  </div>
+
+  <!-- Sync Log -->
+  <div class="stitle">Sync Log</div>
+  <div class="rawmon" id="syncLog" style="color:var(--cyan)"><span style="color:var(--t3)">// No sync activity yet</span></div>
+  <button onclick="clearSyncLog()" style="margin-top:6px;background:transparent;border:1px solid var(--b1);color:var(--t3);border-radius:6px;padding:5px 14px;font-size:11px;cursor:pointer;font-family:'Exo 2',sans-serif">CLEAR LOG</button>
+
+</div>
+
+<!-- ════════════════════════════════════════════════
+     BLUETOOTH PAGE
+════════════════════════════════════════════════ -->
+<div class="pg" id="pg-bluetooth">
+
+  <!-- Status card -->
+  <div class="btcard">
+    <div class="pring"></div><div class="pring"></div><div class="pring"></div>
+    <span class="btico" id="btIco">📡</span>
+    <div class="btdname" id="btDName">No Device Connected</div>
+    <div class="btcst disc" id="btCSt">● DISCONNECTED</div>
+    <div style="margin-top:8px;font-size:11px;color:var(--t3)">RS232 → SPP Bluetooth Adapter</div>
+  </div>
+
+  <!-- Permission notice -->
+  <div class="permwarn" id="permBox" style="display:none">
+    <strong>⚠️ Bluetooth Permission Required</strong><br>
+    This app uses the <strong>Web Bluetooth API</strong>. Open in <strong>Chrome</strong> or <strong>Edge</strong> on desktop or Android.
+    When prompted, click <em>Allow</em> to connect to your RS232 adapter.
+  </div>
+
+  <!-- Info -->
+  <div class="infobox">
+    <strong>How it works:</strong> The RS232 serial port of the weighbridge connects to a
+    <strong>Bluetooth SPP adapter</strong> (HC-05, HC-06, BT232). This app connects via the
+    <strong>Web Bluetooth API</strong> in Chrome/Edge, reads the weight data stream in real time,
+    and parses RS232 frames automatically.
+  </div>
+
+  <button class="scanbtn" id="scanBtn" onclick="scanBT()">🔍 SCAN FOR DEVICES</button>
+
+  <div class="stitle">Paired / Available Devices</div>
+  <div class="devlist" id="devList">
+    <div style="padding:22px;text-align:center;color:var(--t3);font-size:13px">Tap SCAN to discover Bluetooth devices</div>
+  </div>
+
+  <div class="stitle" style="margin-top:16px">RS232 Serial Settings</div>
+  <div class="ssbox">
+    <div class="ssrow"><span class="sslbl">⚡ Baud Rate</span><select id="baud"><option>1200</option><option>2400</option><option>4800</option><option selected>9600</option><option>19200</option><option>38400</option><option>115200</option></select></div>
+    <div class="ssrow"><span class="sslbl">📏 Data Bits</span><select id="dbits"><option>7</option><option selected>8</option></select></div>
+    <div class="ssrow"><span class="sslbl">🔚 Stop Bits</span><select id="sbits"><option selected>1</option><option>2</option></select></div>
+    <div class="ssrow"><span class="sslbl">🔀 Parity</span><select id="parity"><option selected>None</option><option>Even</option><option>Odd</option></select></div>
+    <div class="ssrow"><span class="sslbl">📦 Frame Format</span><select id="frame"><option selected>ST,GS,NNNNNN.NNkg</option><option>NNNNNN.NN</option><option>CSV Weight</option><option>Custom Regex</option></select></div>
+  </div>
+
+  <!-- Custom regex row -->
+  <div class="fg1" id="regexRow" style="display:none;margin-bottom:12px">
+    <div class="fld"><label>Custom Parse Regex</label><input id="regexVal" type="text" placeholder="e.g. (\d+\.?\d*)" value="(\d+\.?\d*)"></div>
+  </div>
+
+  <div class="stitle">Raw Data Monitor</div>
+  <div class="rawmon" id="rawMon"><span style="color:var(--t3)">// Waiting for connection...</span></div>
+  <button onclick="clearRaw()" style="margin-top:6px;background:transparent;border:1px solid var(--b1);color:var(--t3);border-radius:6px;padding:5px 14px;font-size:11px;cursor:pointer;font-family:'Exo 2',sans-serif">CLEAR LOG</button>
+
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SETTINGS PAGE
+════════════════════════════════════════════════ -->
+<div class="pg" id="pg-settings">
+  <div class="stitle">Company Info</div>
+  <div class="sgrp">
+    <div class="sitm"><span class="sico">🏢</span><div class="stxt"><div class="snm">Company Name</div></div><div class="sctl"><input type="text" id="cname" value="Mayuri Weigh Bridge ®" style="width:155px"></div></div>
+    <div class="sitm"><span class="sico">📍</span><div class="stxt"><div class="snm">Location / Address</div></div><div class="sctl"><input type="text" id="caddr" placeholder="Address" style="width:155px"></div></div>
+    <div class="sitm"><span class="sico">📞</span><div class="stxt"><div class="snm">Phone</div></div><div class="sctl"><input type="text" id="cphone" placeholder="+91-XXXXXXXXXX" style="width:155px"></div></div>
+    <div class="sitm"><span class="sico">🪪</span><div class="stxt"><div class="snm">GST Number</div></div><div class="sctl"><input type="text" id="cgst" placeholder="GSTIN" style="width:155px"></div></div>
+  </div>
+
+  <div class="stitle">Weight Settings</div>
+  <div class="sgrp">
+    <div class="sitm"><span class="sico">⚖️</span><div class="stxt"><div class="snm">Display Unit</div></div><div class="sctl"><select id="wunit" onchange="applyUnit()"><option selected>kg</option><option>Ton</option><option>Quintal</option><option>lbs</option></select></div></div>
+    <div class="sitm"><span class="sico">🔢</span><div class="stxt"><div class="snm">Decimal Places</div></div><div class="sctl"><select id="wdec"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></div></div>
+    <div class="sitm"><span class="sico">🎯</span><div class="stxt"><div class="snm">Stability Threshold</div><div class="sdesc">Max variance (kg) for STABLE</div></div><div class="sctl"><input type="number" id="stab" value="20" style="width:70px"></div></div>
+    <div class="sitm"><span class="sico">🔄</span><div class="stxt"><div class="snm">Auto-Capture on Stable</div><div class="sdesc">Auto-capture gross when stable</div></div><div class="sctl"><div class="tog" id="autoCapTog" onclick="this.classList.toggle('on')"></div></div></div>
+  </div>
+
+  <div class="stitle">Permissions</div>
+  <div class="sgrp" id="permissionsPanel">
+    <div style="padding:16px;text-align:center;color:var(--t3);font-size:13px">Checking permissions...</div>
+  </div>
+  <button onclick="requestAllPermissions()" style="width:100%;padding:11px;border-radius:10px;border:1px solid var(--cyan2);background:rgba(0,212,255,.07);color:var(--cyan);font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;margin-bottom:14px;transition:all .2s">
+    🔄 REQUEST ALL PERMISSIONS
+  </button>
+
+  <div class="stitle">Printer Settings</div>
+  <div class="sgrp">
+    <div class="sitm">
+      <span class="sico">🖨️</span>
+      <div class="stxt"><div class="snm">Printer Type</div><div class="sdesc">Optimises ticket layout for your printer</div></div>
+      <div class="sctl">
+        <select id="printerType" onchange="applyPrinterType(this.value)"
+          style="width:130px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none">
+          <option value="inkjet">🖨 Inkjet</option>
+          <option value="laserjet">⚡ LaserJet</option>
+          <option value="dotmatrix">📟 Dot-Matrix</option>
+          <option value="thermal">🧾 Thermal</option>
+        </select>
+      </div>
+    </div>
+    <!-- Paper size -->
+    <div class="sitm">
+      <span class="sico">📄</span>
+      <div class="stxt"><div class="snm">Paper Size</div></div>
+      <div class="sctl">
+        <select id="paperSize"
+          style="width:130px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none">
+          <option value="a4">A4</option>
+          <option value="a5">A5</option>
+          <option value="letter">Letter</option>
+          <option value="80mm" selected>80mm Roll</option>
+          <option value="58mm">58mm Roll</option>
+        </select>
+      </div>
+    </div>
+    <!-- Copies -->
+    <div class="sitm">
+      <span class="sico">🔢</span>
+      <div class="stxt"><div class="snm">Copies per Print</div></div>
+      <div class="sctl"><input type="number" id="printCopies" value="1" min="1" max="5" style="width:60px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:13px;text-align:center;outline:none"></div>
+    </div>
+    <!-- Font size -->
+    <div class="sitm">
+      <span class="sico">🔡</span>
+      <div class="stxt"><div class="snm">Ticket Font Size</div><div class="sdesc">Adjust for readability</div></div>
+      <div class="sctl">
+        <select id="ticketFontSize"
+          style="width:100px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none">
+          <option value="10px">Small (10px)</option>
+          <option value="12px" selected>Medium (12px)</option>
+          <option value="14px">Large (14px)</option>
+          <option value="16px">X-Large (16px)</option>
+        </select>
+      </div>
+    </div>
+    <!-- Dot-matrix specific: draft quality -->
+    <div class="sitm" id="dmQualityRow" style="display:none">
+      <span class="sico">⚙️</span>
+      <div class="stxt"><div class="snm">Print Quality</div><div class="sdesc">Dot-matrix: draft uses fewer passes</div></div>
+      <div class="sctl">
+        <select id="dmQuality"
+          style="width:100px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none">
+          <option value="draft">Draft</option>
+          <option value="normal" selected>Normal</option>
+          <option value="high">High (NLQ)</option>
+        </select>
+      </div>
+    </div>
+    <!-- Cut after print (thermal/dot-matrix) -->
+    <div class="sitm" id="autoCutRow" style="display:none">
+      <span class="sico">✂️</span>
+      <div class="stxt"><div class="snm">Auto-Cut Paper</div><div class="sdesc">Send cut command after print</div></div>
+      <div class="sctl"><div class="tog on" id="autoCutTog" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+  </div>
+
+  <div class="stitle">Printer Template</div>
+  <div class="sgrp">
+    <div class="sitm"><span class="sico">📄</span><div class="stxt"><div class="snm">Default Template</div><div class="sdesc">Layout used when printing tickets</div></div>
+      <div class="sctl"><select id="defaultTemplate" onchange="S.activeTemplate=parseInt(this.value)">
+        <option value="1">Classic (Monospace)</option>
+        <option value="2">Modern (Card)</option>
+        <option value="3">Thermal (Receipt)</option>
+        <option value="4">Invoice (Professional)</option>
+      </select></div>
+    </div>
+    <div class="sitm"><span class="sico">🏢</span><div class="stxt"><div class="snm">Show Company Logo</div><div class="sdesc">Display ⚖️ icon in header</div></div><div class="sctl"><div class="tog on" id="tmplLogoTog" onclick="this.classList.toggle('on')"></div></div></div>
+    <div class="sitm"><span class="sico">📱</span><div class="stxt"><div class="snm">Show QR Code</div><div class="sdesc">Print QR on ticket</div></div><div class="sctl"><div class="tog on" id="tmplQrTog" onclick="this.classList.toggle('on')"></div></div></div>
+  </div>
+
+  <div class="stitle">Ticket Settings</div>
+  <div class="sgrp">
+    <div class="sitm"><span class="sico">🔢</span><div class="stxt"><div class="snm">Starting Number</div></div><div class="sctl"><input type="number" id="tstart" value="1" style="width:90px"></div></div>
+    <div class="sitm"><span class="sico">🖨️</span><div class="stxt"><div class="snm">Auto-Print on Save</div></div><div class="sctl"><div class="tog" id="autoPTog" onclick="this.classList.toggle('on')"></div></div></div>
+  </div>
+
+  <div class="stitle">Entry Form Source</div>
+  <div class="sgrp">
+    <div class="sitm">
+      <span class="sico">🌐</span>
+      <div class="stxt"><div class="snm">Form Provider</div><div class="sdesc">Where to fetch vehicle entry data</div></div>
+      <div class="sctl">
+        <select id="remoteFormProvider" onchange="onFormProviderChange()"
+          style="width:130px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none">
+          <option value="local">Local (Default)</option>
+          <option value="custom">Custom API</option>
+          <option value="firebase">Firebase</option>
+          <option value="supabase">Supabase</option>
+          <option value="sheets">Google Sheets</option>
+          <option value="local_net">Local Network</option>
+          <option value="manual">Manual URL</option>
+        </select>
+      </div>
+    </div>
+    <div class="sitm" id="remoteFormManualWrap" style="display:none">
+      <span class="sico">🔗</span>
+      <div class="stxt"><div class="snm">Endpoint URL</div></div>
+      <div class="sctl">
+        <input id="remoteFormUrl" type="url" placeholder="https://example.com/api"
+          style="width:155px;background:var(--panel);border:1px solid var(--b2);border-radius:6px;padding:6px 8px;color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;outline:none">
+      </div>
+    </div>
+    <div class="sitm" style="cursor:pointer" onclick="fetchRemoteForm()">
+      <span class="sico">⬇️</span>
+      <div class="stxt"><div class="snm">Fetch Form Data</div><div class="sdesc" id="remoteFormStatus">Tap to load entry data from source</div></div>
+      <span style="color:var(--cyan)">›</span>
+    </div>
+  </div>
+
+  <div class="stitle">Data Management</div>
+  <div class="sgrp">
+    <div class="sitm" onclick="exportCSV()" style="cursor:pointer"><span class="sico">📤</span><div class="stxt"><div class="snm">Export Records (CSV)</div></div><span style="color:var(--cyan)">›</span></div>
+    <div class="sitm" onclick="exportJSON()" style="cursor:pointer"><span class="sico">💾</span><div class="stxt"><div class="snm">Export Backup (JSON)</div></div><span style="color:var(--cyan)">›</span></div>
+    <div class="sitm" onclick="confirmClear()" style="cursor:pointer"><span class="sico">🗑️</span><div class="stxt"><div class="snm" style="color:var(--red)">Clear All Records</div><div class="sdesc">Cannot be undone</div></div><span style="color:var(--red)">›</span></div>
+  </div>
+
+  <!-- Web Integration Guide -->
+  <div class="stitle">Web Integration Guide</div>
+  <div class="infobox" style="text-align:left;font-size:11px;line-height:1.8">
+    <strong>Browser Requirements:</strong><br>
+    Chrome 56+ / Edge 79+ — Web Bluetooth API<br>
+    Chrome 53+ — getUserMedia (Camera / QR)<br>
+    All modern browsers — localStorage, Fetch, WebSockets<br><br>
+    <strong>Web Bluetooth SPP UUID:</strong><br>
+    00001101-0000-1000-8000-00805F9B34FB<br><br>
+    <strong>Web APIs Used:</strong><br>
+    navigator.bluetooth · navigator.mediaDevices<br>
+    navigator.storage · fetch · localStorage
+  </div>
+</div>
+
+<!-- ─── PRINT MODAL ─── -->
+<div class="moverlay" id="pModal">
+  <div class="modal" style="max-height:90vh;overflow-y:auto">
+    <div class="mhdl"></div>
+    <div class="mtitle">🖨️ Weighbridge Ticket</div>
+
+    <!-- Printer type strip -->
+    <div style="display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px">
+      <button class="ptype-btn" id="pt-inkjet"    onclick="setPrinterType('inkjet')"   >🖨 Inkjet</button>
+      <button class="ptype-btn" id="pt-laserjet"  onclick="setPrinterType('laserjet')" >⚡ LaserJet</button>
+      <button class="ptype-btn" id="pt-dotmatrix" onclick="setPrinterType('dotmatrix')">📟 Dot-Matrix</button>
+      <button class="ptype-btn" id="pt-thermal"   onclick="setPrinterType('thermal')"  >🧾 Thermal</button>
+    </div>
+    <!-- Printer info badge -->
+    <div id="printerInfoBadge" style="font-size:11px;color:var(--t2);background:var(--panel);border:1px solid var(--b1);border-radius:8px;padding:7px 12px;margin-bottom:12px;line-height:1.5"></div>
+
+    <!-- Template tabs -->
+    <div class="tmpl-tabs">
+      <div class="tmpl-tab on" id="tt1" onclick="switchTemplate(1)">📄 Classic</div>
+      <div class="tmpl-tab"    id="tt2" onclick="switchTemplate(2)">🎨 Modern</div>
+      <div class="tmpl-tab"    id="tt3" onclick="switchTemplate(3)">🧾 Thermal</div>
+      <div class="tmpl-tab"    id="tt4" onclick="switchTemplate(4)">📋 Invoice</div>
+    </div>
+    <!-- Rendered ticket -->
+    <div id="tprev"></div>
+    <!-- QR code -->
+    <div id="qrContainer" style="text-align:center;margin-bottom:14px;padding:10px 0;background:#fff;border-radius:8px">
+      <div id="qrCode" style="display:inline-block"></div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:#666;margin-top:6px">Scan to verify ticket</div>
+    </div>
+    <div class="macts">
+      <button class="mbtn sec" onclick="closeMod()">CLOSE</button>
+      <div style="flex:1;text-align:center;font-size:11px;color:var(--t2);align-self:center" id="printCopiesNote"></div>
+      <button class="mbtn pri" onclick="doPrint()">PRINT</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════ -->
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const S = {
+  bt: { connected:false, device:null, socket:null, scanning:false },
+  liveWt: 0,
+  tareOffset: 0,
+  grossWt: null,
+  tareWt: null,
+  ticketN: parseInt(localStorage.getItem('mwb_ticket') || '1'),
+  records: JSON.parse(localStorage.getItem('mwb_records') || '[]'),
+  filter: 'all',
+  unit: 'kg',
+  graphData: new Array(60).fill(0),
+  stableCount: 0,
+  lastVariance: 999,
+  txMode: 'new',
+  pendingRec: null,
+  weighments: []
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BLUETOOTH API — Web Bluetooth (Chrome / Edge)
+// Connects to RS232 SPP adapter via navigator.bluetooth
+// ══════════════════════════════════════════════════════════════════════════════
+
+const SPP_UUID = '00001101-0000-1000-8000-00805F9B34FB';
+
+// BT state
+let btCharacteristic = null;
+let btNotifyHandler  = null;
+
+// ── Connect to a device ───────────────────────────────────────────────────────
+async function requestBT(name, addr) {
+  if (!navigator.bluetooth) {
+    toast('⚠️ Web Bluetooth not supported. Use Chrome or Edge.', 'err');
+    appendRaw(`[${ts()}] ✗ Web Bluetooth API not available in this browser`);
+    document.getElementById('btCSt').textContent = '● NOT SUPPORTED';
+    return;
+  }
+
+  try {
+    toast('Scanning for ' + name + '...', 'warn');
+    appendRaw(`[${ts()}] Requesting Web Bluetooth device...`);
+
+    const device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [SPP_UUID, 'generic_access', 'generic_attribute']
+    });
+
+    appendRaw(`[${ts()}] Device selected: ${device.name || device.id}`);
+    toast('Connecting to ' + (device.name || device.id) + '...', 'warn');
+
+    device.addEventListener('gattserverdisconnected', onGattDisconnected);
+
+    const server = await device.gatt.connect();
+    appendRaw(`[${ts()}] GATT server connected`);
+
+    // Try to get SPP service
+    let service = null;
+    try {
+      service = await server.getPrimaryService(SPP_UUID);
+      appendRaw(`[${ts()}] SPP service found`);
+    } catch(e) {
+      // Some adapters expose SPP differently — try generic
+      appendRaw(`[${ts()}] SPP service not found (${e.message}), trying first available...`);
+      const services = await server.getPrimaryServices();
+      if (services.length) service = services[0];
+    }
+
+    if (!service) throw new Error('No GATT service found on device');
+
+    // Find a notify characteristic for reading data
+    const characteristics = await service.getCharacteristics();
+    appendRaw(`[${ts()}] Found ${characteristics.length} characteristic(s)`);
+
+    let readChar = null;
+    for (const c of characteristics) {
+      if (c.properties.notify || c.properties.indicate || c.properties.read) {
+        readChar = c; break;
+      }
+    }
+
+    if (readChar && (readChar.properties.notify || readChar.properties.indicate)) {
+      btCharacteristic = readChar;
+      btNotifyHandler = onBTCharacteristicValueChanged;
+      btCharacteristic.addEventListener('characteristicvaluechanged', btNotifyHandler);
+      await btCharacteristic.startNotifications();
+      appendRaw(`[${ts()}] Notifications started on char: ${readChar.uuid}`);
+    }
+
+    onBTConnect(device.name || device.id, device.id, device);
+
+  } catch(e) {
+    if (e.name === 'NotFoundError' || e.message.includes('cancelled')) {
+      toast('Bluetooth pairing cancelled', 'warn');
+      appendRaw(`[${ts()}] ⚠️ User cancelled device selection`);
+    } else {
+      toast('BT error: ' + e.message, 'err');
+      appendRaw(`[${ts()}] ✗ Web BT error: ${e.message}`);
+    }
+    setBTDisconnectedUI();
+  }
+}
+
+// ── Handle incoming GATT characteristic data (Web Bluetooth) ─────────────────
+function onBTCharacteristicValueChanged(event) {
+  const value  = event.target.value;
+  const bytes  = new Uint8Array(value.buffer);
+  const raw    = new TextDecoder('utf-8').decode(bytes).trim();
+  if (!raw) return;
+  appendRaw(`[${ts()}] ${raw}`);
+  const parsed = parseFrame(raw);
+  if (parsed !== null) {
+    S.liveWt = Math.max(0, parsed - S.tareOffset);
+    setWtDisplay(S.liveWt);
+    checkAutoCapture();
+  }
+}
+
+// ── GATT disconnection event (Web Bluetooth) ──────────────────────────────────
+function onGattDisconnected(event) {
+  const name = event.target.name || event.target.id;
+  appendRaw(`[${ts()}] GATT disconnected: ${name}`);
+  S.bt.connected = false; S.bt.device = null;
+  S.liveWt = 0;
+  setWtDisplay(0);
+  setBTDisconnectedUI();
+  toast('Bluetooth disconnected: ' + name);
+  if (btCharacteristic && btNotifyHandler) {
+    try { btCharacteristic.removeEventListener('characteristicvaluechanged', btNotifyHandler); } catch(e){}
+    btCharacteristic = null; btNotifyHandler = null;
+  }
+}
+
+// ── onBTConnect — shared connect handler ─────────────────────────────────────
+function onBTConnect(name, addr, deviceObj) {
+  S.bt.connected = true;
+  S.bt.device = { name, addr, obj: deviceObj };
+  const btn = document.getElementById('btToggle');
+  btn.className = 'btbtn conn';
+  document.getElementById('btLbl').textContent = 'RS232';
+  document.getElementById('btIco').textContent = '🔗';
+  document.getElementById('btDName').textContent = name;
+  const cs = document.getElementById('btCSt');
+  cs.className = 'btcst conn'; cs.textContent = '● CONNECTED';
+  appendRaw(`[${ts()}] ✓ Connected to ${name} (${addr})`);
+  appendRaw(`[${ts()}] SPP UUID: ${SPP_UUID}`);
+  appendRaw(`[${ts()}] Baud: ${g('baud')} | Bits: ${g('dbits')} | Stop: ${g('sbits')} | Parity: ${g('parity')}`);
+  appendRaw(`[${ts()}] Waiting for RS232 weight data...`);
+  toast('Connected: ' + name + ' ✓');
+}
+
+function setBTDisconnectedUI() {
+  document.getElementById('btToggle').className = 'btbtn';
+  document.getElementById('btLbl').textContent = 'CONNECT';
+  document.getElementById('btIco').textContent = '📡';
+  document.getElementById('btDName').textContent = 'No Device Connected';
+  const cs = document.getElementById('btCSt');
+  cs.className = 'btcst disc'; cs.textContent = '● DISCONNECTED';
+}
+
+function toggleBT() {
+  if (!S.bt.connected) { goTab('bluetooth'); }
+  else { disconnectBT(); }
+}
+
+function disconnectBT() {
+  // Disconnect Web Bluetooth GATT
+  if (S.bt.device && S.bt.device.obj && S.bt.device.obj.gatt) {
+    try {
+      if (btCharacteristic && btNotifyHandler) {
+        btCharacteristic.removeEventListener('characteristicvaluechanged', btNotifyHandler);
+        btCharacteristic.stopNotifications().catch(()=>{});
+        btCharacteristic = null; btNotifyHandler = null;
+      }
+      S.bt.device.obj.gatt.disconnect();
+    } catch(e){}
+  }
+  S.bt.connected = false; S.bt.device = null;
+  S.liveWt = 0;
+  setWtDisplay(0);
+  setBTDisconnectedUI();
+  appendRaw(`[${ts()}] Disconnected.`);
+  toast('Bluetooth disconnected');
+}
+
+// ── Scan for devices ──────────────────────────────────────────────────────────
+async function scanBT() {
+  if (S.bt.scanning) return;
+  S.bt.scanning = true;
+  const btn = document.getElementById('scanBtn');
+  btn.textContent = '⏳ SCANNING...'; btn.disabled = true;
+  document.getElementById('devList').innerHTML =
+    '<div style="padding:18px;text-align:center;color:var(--t2);font-size:12px">Scanning for Bluetooth devices...</div>';
+  document.getElementById('permBox').style.display = 'block';
+  appendRaw(`[${ts()}] Starting device scan...`);
+
+  // ── Web Bluetooth API: trigger system picker ──
+  try {
+    if (!navigator.bluetooth) throw new Error('Web Bluetooth not supported');
+    toast('Use the system picker to select a device', 'warn');
+    const device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [SPP_UUID]
+    });
+    S.bt.scanning = false;
+    btn.textContent = '🔍 SCAN FOR DEVICES'; btn.disabled = false;
+    // Show the selected device and connect
+    renderDeviceList([{ name: device.name || device.id, address: device.id, bonded: true, rssi: 0 }], btn);
+    requestBT(device.name || device.id, device.id);
+  } catch(e) {
+    S.bt.scanning = false;
+    btn.textContent = '🔍 SCAN FOR DEVICES'; btn.disabled = false;
+    if (e.name !== 'NotFoundError') toast('BT scan error: ' + e.message, 'err');
+    appendRaw(`[${ts()}] Scan cancelled or error: ${e.message}`);
+  }
+}
+
+function renderDeviceList(devices, btn) {
+  S.bt.scanning = false;
+  btn.textContent = '🔍 SCAN FOR DEVICES'; btn.disabled = false;
+  const list = document.getElementById('devList');
+  if (!devices.length) {
+    list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--t3);font-size:13px">No devices found. Use the SCAN button to open the Bluetooth device picker.</div>';
+    return;
+  }
+  list.innerHTML = devices.map(d => {
+    const ico = (d.name||'').match(/BT|232|HC|SPP|scale/i) ? '📡' : '🔵';
+    return `<div class="devitem" onclick="requestBT('${d.name}','${d.address}')">
+      <span class="devico">${ico}</span>
+      <div class="devinf">
+        <div class="devname">${d.name||'Unknown Device'}</div>
+        <div class="devaddr">${d.address}${d.bonded?' · Paired':''}</div>
+      </div>
+      <div class="devsig">${d.rssi ? d.rssi+' dBm' : '📌 Paired'}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── RS232 frame parser ────────────────────────────────────────────────────────
+function parseFrame(raw) {
+  const fmt = g('frame');
+  if (fmt === 'ST,GS,NNNNNN.NNkg') {
+    const m = raw.match(/[+\-]?\s*(\d+\.?\d*)\s*k?g/i);
+    return m ? parseFloat(m[1]) : null;
+  } else if (fmt === 'NNNNNN.NN') {
+    const m = raw.match(/[+\-]?\s*(\d+\.?\d*)/);
+    return m ? parseFloat(m[1]) : null;
+  } else if (fmt === 'CSV Weight') {
+    const parts = raw.split(',');
+    const v = parseFloat(parts[parts.length-1]);
+    return isNaN(v) ? null : v;
+  } else {
+    const regex = new RegExp(g('regexVal') || '(\\d+\\.?\\d*)');
+    const m = raw.match(regex);
+    return m ? parseFloat(m[1]) : null;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CAMERA API — Real device camera via getUserMedia / MediaDevices
+// Used by html5-qrcode library for QR scanning
+// ══════════════════════════════════════════════════════════════════════════════
+
+let cameraStream = null;      // Active MediaStream
+let cameraDevices = [];       // Available video input devices
+let activeCameraId = null;    // Currently selected camera deviceId
+
+/**
+ * Enumerate all camera devices on the device.
+ * Populates cameraDevices[] and optionally updates a selector UI.
+ */
+async function enumerateCameras() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+    appendRaw(`[${ts()}] ⚠️ enumerateDevices not supported`);
+    return [];
+  }
+  try {
+    // Must have permission first — request a brief stream to unlock labels
+    if (!cameraStream) {
+      const tmp = await navigator.mediaDevices.getUserMedia({ video: true });
+      tmp.getTracks().forEach(t => t.stop());
+    }
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    cameraDevices = devices.filter(d => d.kind === 'videoinput');
+    appendRaw(`[${ts()}] Cameras found: ${cameraDevices.length}`);
+    cameraDevices.forEach((d, i) => appendRaw(`  [${i}] ${d.label || 'Camera ' + i} (${d.deviceId.slice(0,8)}...)`));
+    return cameraDevices;
+  } catch(e) {
+    appendRaw(`[${ts()}] Camera enumerate error: ${e.message}`);
+    return [];
+  }
+}
+
+/**
+ * Start the camera stream.
+ * Prefers rear-facing camera (environment) for QR scanning.
+ * @param {string} [deviceId] - specific camera to use
+ * @returns {MediaStream|null}
+ */
+async function startCamera(deviceId) {
+  stopCamera(); // Stop any existing stream
+
+  const constraints = {
+    video: deviceId
+      ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    audio: false
+  };
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+    activeCameraId = deviceId || (cameraStream.getVideoTracks()[0]?.getSettings().deviceId);
+    const track = cameraStream.getVideoTracks()[0];
+    appendRaw(`[${ts()}] ✓ Camera started: ${track.label}`);
+    appendRaw(`[${ts()}] Resolution: ${track.getSettings().width}×${track.getSettings().height}`);
+    // Torch / flashlight support
+    if (typeof track.getCapabilities === 'function') {
+      const caps = track.getCapabilities();
+      if (caps.torch) appendRaw(`[${ts()}] 🔦 Torch supported`);
+    }
+    return cameraStream;
+  } catch(e) {
+    const msg = e.name === 'NotAllowedError'  ? 'Camera permission denied'  :
+                e.name === 'NotFoundError'    ? 'No camera found on device' :
+                e.name === 'NotReadableError' ? 'Camera in use by another app' : e.message;
+    appendRaw(`[${ts()}] ✗ Camera error: ${msg}`);
+    toast('Camera: ' + msg, 'err');
+    PERMS.status.camera = 'denied';
+    updatePermissionsUI(); updatePermissionsPanel();
+    return null;
+  }
+}
+
+/**
+ * Stop the active camera stream and release the hardware.
+ */
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+    appendRaw(`[${ts()}] Camera stopped`);
+  }
+}
+
+/**
+ * Toggle the camera torch/flashlight.
+ * @param {boolean} on
+ */
+async function setTorch(on) {
+  if (!cameraStream) return;
+  const track = cameraStream.getVideoTracks()[0];
+  if (!track) return;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: on }] });
+    document.getElementById('torchBtn').textContent = on ? '🔦 TORCH ON' : '🔦 TORCH';
+    appendRaw(`[${ts()}] Torch: ${on ? 'ON' : 'OFF'}`);
+  } catch(e) {
+    toast('Torch not supported on this device', 'warn');
+  }
+}
+
+/**
+ * Switch between front and rear cameras.
+ */
+async function switchCamera() {
+  if (cameraDevices.length < 2) {
+    await enumerateCameras();
+    if (cameraDevices.length < 2) { toast('Only one camera available', 'warn'); return; }
+  }
+  const currentIdx = cameraDevices.findIndex(d => d.deviceId === activeCameraId);
+  const nextIdx = (currentIdx + 1) % cameraDevices.length;
+  await startCamera(cameraDevices[nextIdx].deviceId);
+}
+
+// ── Torch toggle (used by QR scanner page) ───────────────────────────────────
+let torchOn = false;
+function toggleTorch() {
+  torchOn = !torchOn;
+  setTorch(torchOn);
+}
+
+
+
+// ── Weight display & stability ──────────────────────────────────────────────
+function setWtDisplay(w) {
+  const dec = parseInt(g('wdec')) || 2;
+  const conv = toUnit(w);
+  const el = document.getElementById('liveWt');
+  el.textContent = conv.toFixed(dec);
+  const recent = S.graphData.slice(-12).filter(v=>v>0);
+  const variance = recent.length>2 ? Math.max(...recent)-Math.min(...recent) : 999;
+  S.lastVariance = variance;
+  const thresh = parseFloat(g('stab')) || 20;
+  const st = document.getElementById('wstatus');
+  if (w < 2) {
+    el.className='wval zero'; st.className='sbadge s-zero'; st.textContent='● ZERO';
+    S.stableCount=0;
+  } else if (variance < thresh) {
+    el.className='wval'; st.className='sbadge s-stable'; st.textContent='● STABLE';
+    S.stableCount++;
+  } else {
+    el.className='wval motion'; st.className='sbadge s-motion'; st.textContent='● IN MOTION';
+    S.stableCount=0;
+  }
+}
+
+function checkAutoCapture() {
+  if (document.getElementById('autoCapTog').classList.contains('on') &&
+      S.stableCount === 5 && S.grossWt === null && S.bt.connected) {
+    capGross(); // auto-capture gross when stable for 5 consecutive readings
+  }
+}
+
+// ── Canvas graph ────────────────────────────────────────────────────────────
+function drawGraph() {}
+
+// ── Multi-Weighment Engine ────────────────────────────────────────────────────
+// S.weighments = [ { id, label, gross, grossDt, tare, tareDt, net } ]
+S.weighments = [];
+
+function addWeighment(prefillGross, prefillLabel) {
+  const idx = S.weighments.length;
+  const id  = 'wt_' + Date.now() + '_' + idx;
+
+  // Auto-inherit: tare of previous weighment becomes gross of this one
+  let inheritedGross = prefillGross || null;
+  let inheritedGrossDt = null;
+  if (!inheritedGross && idx > 0) {
+    const prev = S.weighments[idx - 1];
+    if (prev && prev.tare !== null) {
+      inheritedGross   = prev.tare;
+      inheritedGrossDt = prev.tareDt;
+    }
+  }
+
+  S.weighments.push({
+    id,
+    label:    prefillLabel || ('Weighment ' + (idx + 1)),
+    gross:    inheritedGross,
+    grossDt:  inheritedGrossDt,
+    tare:     null,
+    tareDt:   null,
+    net:      null
+  });
+
+  // If gross was inherited, calc net if tare is somehow already set
+  const w = S.weighments[S.weighments.length - 1];
+  if (w.gross !== null && w.tare !== null) w.net = Math.abs(w.gross - w.tare);
+
+  renderWeighments();
+  recalcTotal();
+  setTimeout(() => document.getElementById('row_' + id)?.scrollIntoView({behavior:'smooth', block:'nearest'}), 80);
+}
+
+function removeWeighment(id) {
+  S.weighments = S.weighments.filter(w => w.id !== id);
+  renderWeighments();
+  recalcTotal();
+}
+
+function capWeighmentGross(id) {
+  const w = S.weighments.find(x => x.id === id);
+  if (!w) return;
+  // Use live BT weight if connected, else check manual input field
+  let val = null;
+  if (S.bt.connected && S.liveWt > 0) {
+    val = S.liveWt;
+  } else {
+    const inp = document.getElementById('mg_' + id);
+    const v = inp ? parseFloat(inp.value) : NaN;
+    if (!isNaN(v) && v > 0) { val = v; }
+    else { toast('⚠️ Enter gross weight manually or connect Bluetooth','warn'); return; }
+  }
+  w.gross   = val;
+  w.grossDt = new Date().toISOString();
+  if (w.tare !== null) w.net = Math.abs(w.gross - w.tare);
+  // Clear manual input after use
+  const inp = document.getElementById('mg_' + id);
+  if (inp) inp.value = '';
+  renderWeighments();
+  recalcTotal();
+  toast('Gross ' + val.toFixed(2) + ' kg captured ✓');
+}
+
+function capWeighmentTare(id) {
+  const w = S.weighments.find(x => x.id === id);
+  if (!w) return;
+  let val = null;
+  if (S.bt.connected && S.liveWt > 0) {
+    val = S.liveWt;
+  } else {
+    const inp = document.getElementById('mt_' + id);
+    const v = inp ? parseFloat(inp.value) : NaN;
+    if (!isNaN(v) && v >= 0) { val = v; }
+    else { toast('⚠️ Enter tare weight manually or connect Bluetooth','warn'); return; }
+  }
+  w.tare   = val;
+  w.tareDt = new Date().toISOString();
+  if (w.gross !== null) w.net = Math.abs(w.gross - w.tare);
+  const inp = document.getElementById('mt_' + id);
+  if (inp) inp.value = '';
+  renderWeighments();
+  recalcTotal();
+  toast('Tare ' + val.toFixed(2) + ' kg captured ✓');
+}
+
+function setManualGross(id) {
+  const inp = document.getElementById('mg_' + id);
+  if (!inp || !inp.value) { toast('⚠️ Enter a gross weight value','warn'); return; }
+  const v = parseFloat(inp.value);
+  if (isNaN(v) || v < 0) { toast('⚠️ Invalid weight value','warn'); return; }
+  const w = S.weighments.find(x => x.id === id);
+  if (!w) return;
+  w.gross   = v;
+  w.grossDt = new Date().toISOString();
+  if (w.tare !== null) w.net = Math.abs(w.gross - w.tare);
+  inp.value = '';
+  renderWeighments();
+  recalcTotal();
+  toast('Gross ' + v.toFixed(2) + ' kg set ✓');
+}
+
+function setManualTare(id) {
+  const inp = document.getElementById('mt_' + id);
+  if (!inp) return;
+  const v = parseFloat(inp.value);
+  if (isNaN(v) || v < 0) { toast('⚠️ Enter a valid tare weight','warn'); return; }
+  const w = S.weighments.find(x => x.id === id);
+  if (!w) return;
+  w.tare   = v;
+  w.tareDt = new Date().toISOString();
+  if (w.gross !== null) w.net = Math.abs(w.gross - w.tare);
+  inp.value = '';
+  renderWeighments();
+  recalcTotal();
+  toast('Tare ' + v.toFixed(2) + ' kg set ✓');
+}
+
+function renderWeighments() {
+  const dec = parseInt(g('wdec')) || 2;
+  const u   = g('wunit') || 'kg';
+  const fmt = v => v !== null ? toUnit(v).toFixed(dec) : '–';
+  const list = document.getElementById('weighmentList');
+  if (!list) return;
+  if (!S.weighments.length) {
+    list.innerHTML = '<div style="text-align:center;color:var(--t3);font-size:12px;padding:16px 0">No weighments added yet. Tap ＋ ADD WEIGHMENT below.</div>';
+    document.getElementById('netSummaryBar').style.display = 'none';
+    return;
+  }
+  list.innerHTML = S.weighments.map((w, i) => `
+    <div class="wt-row" id="row_${w.id}">
+      <div class="wt-row-head">
+        <span class="wt-row-num">⚖ ${i+1}</span>
+        <input class="wt-mat-row" type="text" value="${w.label}"
+          oninput="updateWeighmentLabel('${w.id}',this.value)"
+          style="flex:1;background:transparent;border:none;border-bottom:1px solid var(--b2);color:var(--t1);font-size:12px;font-family:'Exo 2',sans-serif;padding:2px 4px;outline:none">
+        ${S.weighments.length > 1 ? `<button class="wt-del-btn" onclick="removeWeighment('${w.id}')">✕</button>` : ''}
+      </div>
+
+      <div class="wt-caps">
+        <button class="wt-capbtn g${w.gross!==null?' captured':''}" onclick="capWeighmentGross('${w.id}')">
+          <span style="font-size:16px">🏋️</span>
+          <span class="wt-clbl">${S.bt.connected ? 'Capture Gross' : 'Set Gross'}</span>
+          <span class="wt-cval">${fmt(w.gross)}</span>
+          ${w.gross!==null ? `<span style="font-size:9px;color:${i>0&&S.weighments[i-1].tare===w.gross?'var(--cyan)':'var(--t3)'}">
+            ${i>0&&S.weighments[i-1].tare===w.gross ? '← from W'+(i)+' tare' : new Date(w.grossDt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
+          </span>` : ''}
+        </button>
+        <button class="wt-capbtn t${w.tare!==null?' captured':''}" onclick="capWeighmentTare('${w.id}')">
+          <span style="font-size:16px">🪣</span>
+          <span class="wt-clbl">${S.bt.connected ? 'Capture Tare' : 'Set Tare'}</span>
+          <span class="wt-cval" style="color:var(--cyan)">${fmt(w.tare)}</span>
+          ${w.tare!==null?`<span style="font-size:9px;color:var(--t3)">${new Date(w.tareDt).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</span>`:''}
+        </button>
+      </div>
+
+      <!-- Manual entry row -->
+      <div class="wt-manual">
+        <span class="wt-manual-lbl">Gross</span>
+        <input id="mg_${w.id}" class="wt-manual-inp" type="number" min="0" step="0.01"
+          placeholder="${S.bt.connected ? 'or type…' : 'enter kg'}"
+          onkeydown="if(event.key==='Enter')setManualGross('${w.id}')">
+        <span class="wt-manual-unit">kg</span>
+        <button class="wt-manual-set" onclick="setManualGross('${w.id}')">SET</button>
+      </div>
+      <div class="wt-manual" style="margin-top:4px">
+        <span class="wt-manual-lbl">Tare</span>
+        <input id="mt_${w.id}" class="wt-manual-inp" type="number" min="0" step="0.01"
+          placeholder="${S.bt.connected ? 'or type…' : 'enter kg'}"
+          onkeydown="if(event.key==='Enter')setManualTare('${w.id}')">
+        <span class="wt-manual-unit">kg</span>
+        <button class="wt-manual-set tare" onclick="setManualTare('${w.id}')">SET</button>
+      </div>
+
+      <div class="wt-net" style="margin-top:8px">
+        <span class="wt-net-lbl">Net</span>
+        <span class="wt-net-val">${w.net!==null?toUnit(w.net).toFixed(dec)+' '+u:'–'}</span>
+      </div>
+    </div>`).join('');
+}
+
+function recalcTotal() {
+  // ── Cascade: tare of weighment N → gross of weighment N+1 ──
+  for (let i = 0; i < S.weighments.length - 1; i++) {
+    const curr = S.weighments[i];
+    const next = S.weighments[i + 1];
+    if (curr.tare !== null) {
+      // Only propagate if next gross hasn't been manually overridden
+      // (we mark inherited grosses by setting grossDt === curr.tareDt)
+      const isInherited = next.grossDt === curr.tareDt || next.grossDt === null;
+      if (isInherited || next.gross === null) {
+        next.gross   = curr.tare;
+        next.grossDt = curr.tareDt;
+        // Recalc net of next if tare is also set
+        if (next.tare !== null) next.net = Math.abs(next.gross - next.tare);
+      }
+    }
+  }
+
+  const dec = parseInt(g('wdec')) || 2;
+  const u   = g('wunit') || 'kg';
+  const complete = S.weighments.filter(w => w.net !== null);
+  const totalNet = complete.reduce((s, w) => s + w.net, 0);
+  const bar = document.getElementById('netSummaryBar');
+  if (complete.length) {
+    bar.style.display = 'flex';
+    document.getElementById('netDisp').textContent = toUnit(totalNet).toFixed(dec);
+    document.getElementById('netUnit').textContent = u;
+    const breakdown = complete.map((w,i) => `W${S.weighments.indexOf(w)+1}: ${toUnit(w.net).toFixed(dec)}`).join(' + ');
+    document.getElementById('netSumBreakdown').textContent = breakdown;
+  } else {
+    bar.style.display = 'none';
+  }
+  // Backward compat
+  if (S.weighments[0]) {
+    S.grossWt = S.weighments[0].gross;
+    S.tareWt  = S.weighments[0].tare;
+  }
+}
+
+// Legacy stubs (used by complete-transaction mode & auto-capture)
+function capGross() {
+  if (!S.weighments.length) addWeighment();
+  capWeighmentGross(S.weighments[0].id);
+}
+function capTare() {
+  if (!S.weighments.length) addWeighment();
+  if (S.txMode === 'complete' && S.pendingRec) {
+    // In complete mode, tare goes to the first weighment
+    const w = S.weighments[0];
+    if (!w) return;
+    w.gross   = S.pendingRec.gross;
+    w.grossDt = S.pendingRec.dt;
+    w.tare    = S.liveWt;
+    w.tareDt  = new Date().toISOString();
+    w.net     = Math.abs(w.gross - w.tare);
+    renderWeighments();
+    recalcTotal();
+    toast('Tare weight captured ✓');
+    return;
+  }
+  capWeighmentTare(S.weighments[0].id);
+}
+function updateNet() { recalcTotal(); }
+function doTare() { S.tareOffset = S.liveWt; toast('Zero tare applied ✓'); }
+
+// ── Unit conversion ─────────────────────────────────────────────────────────
+function toUnit(kg) {
+  const u = g('wunit');
+  if (u==='Ton') return kg/1000;
+  if (u==='Quintal') return kg/100;
+  if (u==='lbs') return kg*2.20462;
+  return kg;
+}
+function applyUnit() {
+  const u = g('wunit');
+  document.getElementById('wtUnit').textContent = u;
+  document.getElementById('netUnit').textContent = u;
+  recalcTotal();
+}
+
+// ── Save / Form ──────────────────────────────────────────────────────────────
+function getTicket() { return String(S.ticketN); }
+document.getElementById('tNo').value = String(S.ticketN);
+
+function saveRec() {
+  if (S.txMode === 'complete' && S.pendingRec) {
+    // ── Complete transaction ──
+    if (!S.bt.connected) { toast('⚠️ Connect Bluetooth first','warn'); return; }
+    const idx = S.records.findIndex(r => r.id === S.pendingRec.id);
+    if (idx === -1) { toast('⚠️ Record not found','warn'); return; }
+    const completedWts = S.weighments.filter(w => w.net !== null);
+    if (!completedWts.length) { toast('⚠️ Capture at least one tare weight','warn'); return; }
+    const totalNet = completedWts.reduce((s,w) => s+w.net, 0);
+    S.records[idx].weighments = S.weighments;
+    S.records[idx].tare   = S.weighments[0]?.tare ?? null;
+    S.records[idx].net    = totalNet;
+    S.records[idx].status = 'complete';
+    S.records[idx].dt2    = new Date().toISOString();
+    localStorage.setItem('mwb_records', JSON.stringify(S.records));
+    toast('Transaction ' + S.pendingRec.ticket + ' completed ✓');
+    maybeAutoSync();
+    if (document.getElementById('autoPTog').classList.contains('on')) showTicket();
+    setTxMode('new');
+    updateStats(); renderRecs();
+    return;
+  }
+
+  // ── New entry ──
+  const vno = g('vNo').trim();
+  if (!vno) { toast('⚠️ Enter vehicle number','warn'); return; }
+  const hasAny = S.weighments.some(w => w.gross !== null);
+  if (!hasAny) { toast('⚠️ Capture at least one gross weight','warn'); return; }
+  const tyresVal = g('tyres')==='other' ? (g('tyresOther')||'–') : (g('tyres')||'–');
+  const allComplete = S.weighments.every(w => w.net !== null);
+  const totalNet = S.weighments.filter(w=>w.net!==null).reduce((s,w)=>s+w.net,0);
+  const rec = {
+    id: Date.now(),
+    ticket: getTicket(),
+    vehicle: vno.toUpperCase(),
+    material: g('mat'),
+    party: g('pty'),
+    dest: g('dst'),
+    tyres: tyresVal,
+    remarks: g('rmk'),
+    weighments: JSON.parse(JSON.stringify(S.weighments)),
+    gross: S.weighments[0]?.gross ?? null,
+    tare:  allComplete ? (S.weighments[0]?.tare ?? null) : null,
+    net:   allComplete ? totalNet : null,
+    status: allComplete ? 'complete' : 'pending',
+    unit: g('wunit'),
+    bt: S.bt.device ? S.bt.device.name : 'Manual',
+    dt: new Date().toISOString(),
+    dt2: allComplete ? new Date().toISOString() : null
+  };
+  S.records.unshift(rec);
+  localStorage.setItem('mwb_records', JSON.stringify(S.records));
+  S.ticketN++;
+  localStorage.setItem('mwb_ticket', S.ticketN);
+  document.getElementById('tNo').value = getTicket();
+  toast((allComplete ? 'Saved complete: ' : 'First weighment saved: ') + rec.ticket + ' ✓');
+  maybeAutoSync();
+  updateStats(); renderRecs();
+}
+
+function clearForm() {
+  ['vNo','pty','dst','rmk','tyresOther'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('mat').value='';
+  document.getElementById('tyres').value='';
+  document.getElementById('tyresOtherWrap').style.display='none';
+  document.getElementById('rmkWrap').style.display='';
+  S.grossWt=null; S.tareWt=null; S.pendingRec=null;
+  S.weighments = [];
+  renderWeighments();
+  recalcTotal();
+  document.getElementById('completeBanner').style.display='none';
+  document.getElementById('tNo').value = getTicket();
+  if (S.txMode !== 'complete') toast('Form cleared');
+}
+
+function showTicket() {
+  const dec=parseInt(g('wdec'))||2, u=g('wunit')||'kg';
+  const fmt=v=>v!=null?toUnit(v).toFixed(dec)+' '+u:'–';
+  const now=new Date().toLocaleString('en-IN');
+  const r = S.pendingRec ? S.records.find(x=>x.id===S.pendingRec.id) : null;
+  const dt1 = r ? new Date(r.dt).toLocaleString('en-IN') : now;
+  const dt2 = r?.dt2 ? new Date(r.dt2).toLocaleString('en-IN') : now;
+  const ticketNo = r ? r.ticket : getTicket();
+  const vehicle  = r ? r.vehicle  : (g('vNo')||'–');
+  const material = r ? r.material : (g('mat')||'–');
+  const party    = r ? r.party    : (g('pty')||'–');
+  const wts      = r?.weighments?.length ? r.weighments : S.weighments;
+  const totalNet = wts.filter(w=>w.net!=null).reduce((s,w)=>s+w.net,0);
+
+  const wtLines = wts.map((w,i)=>`
+    Weighment ${i+1}: ${w.label||''}
+    &nbsp; Gross : ${fmt(w.gross)}
+    &nbsp; Tare  : ${fmt(w.tare)}
+    &nbsp; Net   : <strong>${fmt(w.net)}</strong><br>`).join('');
+
+  document.getElementById('tprev').innerHTML = `
+    <div class="tphdr">${g('cname')||'MAYURI WEIGH BRIDGE ®'}<br>${g('caddr')||''}<br>
+    Tel: ${g('cphone')||''} &nbsp; GST: ${g('cgst')||''}<br>
+    Weighment Slip</div>
+    Ticket No  : ${ticketNo}<br>
+    Vehicle No : ${vehicle}<br>
+    No. Tyres  : ${g('tyres')==='other'?(g('tyresOther')||'–'):(g('tyres')||'–')}<br>
+    Commodity  : ${material}<br>
+    Party      : ${party}<br>
+    Dest.      : ${g('dst')||'–'}<br>
+    Remarks    : ${g('rmk')||'–'}<br>
+    ─────────────────────────────────────<br>
+    1st Weigh  : ${dt1}<br>
+    2nd Weigh  : ${dt2}<br>
+    ─────────────────────────────────────<br>
+    ${wtLines}
+    ─────────────────────────────────────<br>
+    <strong>TOTAL NET  : ${fmt(totalNet)}</strong><br>
+    Device     : ${S.bt.device?S.bt.device.name:'–'}<br>
+    <div class="tpftr">*** Mayuri Weigh Bridge ® ***<br>Computer generated slip – No signature required</div>`;
+
+  // QR code
+  const qrData = [
+    'MAYURI WEIGHBRIDGE',
+    'Ticket:'+ticketNo, 'Vehicle:'+vehicle,
+    'Commodity:'+material, 'Party:'+party,
+    'Weighments:'+wts.length,
+    'TotalNet:'+fmt(totalNet),
+    'Date:'+now
+  ].join(' | ');
+  const qrEl = document.getElementById('qrCode');
+  qrEl.innerHTML = '';
+  new QRCode(qrEl, { text: qrData, width:140, height:140, colorDark:'#000000', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  document.getElementById('pModal').classList.add('on');
+  // Sync printer type buttons and apply style
+  setPrinterType(activePrinterType);
+  setTimeout(applyPrinterStyleToTicket, 50);
+}
+function closeMod() { document.getElementById('pModal').classList.remove('on'); }
+
+function doPrint() {
+  const copies = parseInt(document.getElementById('printCopies')?.value) || 1;
+  const type   = activePrinterType;
+  const p      = PRINTER_PROFILES[type];
+  // Build print-specific CSS based on printer profile
+  const paperCss = {
+    a4: '@page{size:A4;margin:15mm}',
+    a5: '@page{size:A5;margin:10mm}',
+    letter: '@page{size:letter;margin:15mm}',
+    '80mm': '@page{size:80mm auto;margin:2mm 4mm}',
+    '58mm': '@page{size:58mm auto;margin:1mm 2mm}',
+  };
+  const paper = document.getElementById('paperSize')?.value || p.defaultPaper;
+  const pageCss = paperCss[paper] || paperCss.a4;
+  const fontCss = `body{font-family:${p.fontFamily};font-size:${document.getElementById('ticketFontSize')?.value||p.fontSize};line-height:${p.lineHeight};color:#000;background:#fff}`;
+  const monoFilter = p.monochrome ? '' : '';
+
+  // Get ticket HTML
+  const ticketHtml = document.getElementById('tprev').outerHTML;
+  const qrHtml = (document.getElementById('qrContainer').style.display !== 'none')
+    ? document.getElementById('qrContainer').outerHTML : '';
+
+  // Build pages (one per copy)
+  let body = '';
+  for (let i = 0; i < copies; i++) {
+    body += `<div class="copy">${ticketHtml}${qrHtml}</div>`;
+    if (i < copies - 1) body += '<div style="page-break-after:always"></div>';
+  }
+
+  const win = window.open('', '_blank', 'width=600,height=800');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <style>
+      ${pageCss}
+      ${fontCss}
+      .copy{padding:8px}
+      table{width:100%;border-collapse:collapse}
+      .tphdr{text-align:center;border-bottom:1px dashed #999;padding-bottom:6px;margin-bottom:6px}
+      .tpftr{border-top:1px dashed #999;padding-top:6px;margin-top:6px;text-align:center;font-size:10px}
+      img{max-width:100%}
+      @media print{.copy{break-inside:avoid}}
+    </style>
+  </head><body>${body}</body></html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); win.close(); }, 400);
+}
+
+// ── Transaction Mode ─────────────────────────────────────────────────────────
+function setTxMode(mode) {
+  S.txMode = mode;
+  S.pendingRec = null;
+  document.getElementById('txBtn1').className = 'txbtn' + (mode==='new'?' on':'');
+  document.getElementById('txBtn2').className = 'txbtn' + (mode==='complete'?' on':'');
+  document.getElementById('lookupPanel').style.display = mode==='complete' ? 'block' : 'none';
+  document.getElementById('completeBanner').style.display = 'none';
+  document.getElementById('lookupQ').value = '';
+  document.getElementById('lookupResults').innerHTML = '';
+  const saveBtn = document.getElementById('saveBtn');
+  const addBtn  = document.getElementById('addWtBtn');
+  if (mode === 'complete') {
+    if(saveBtn) saveBtn.textContent = '✅ COMPLETE';
+    if(addBtn)  addBtn.style.display = 'none';
+    S.weighments = [];
+    renderWeighments();
+  } else {
+    if(saveBtn) saveBtn.innerHTML = '💾 SAVE';
+    if(addBtn)  addBtn.style.display = '';
+    clearForm();
+  }
+}
+
+function lookupSearch() {
+  const q = document.getElementById('lookupQ').value.trim().toUpperCase();
+  const res = document.getElementById('lookupResults');
+  if (!q) { res.innerHTML = ''; return; }
+  const matches = S.records.filter(r =>
+    r.status === 'pending' &&
+    (r.ticket === q || r.vehicle.includes(q))
+  );
+  if (!matches.length) {
+    res.innerHTML = '<div style="text-align:center;padding:14px;font-size:12px;color:var(--t3)">No pending transactions found</div>';
+    return;
+  }
+  res.innerHTML = matches.map(r => {
+    const dt = new Date(r.dt).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+    return `<div class="lres-item" onclick="loadPending(${r.id})">
+      <div>
+        <div class="lres-vno">${r.vehicle}</div>
+        <div class="lres-info">${r.ticket} · ${dt}${r.party?' · '+r.party:''}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="lres-gross">${r.gross.toFixed(2)} kg</div>
+        <div style="font-size:9px;letter-spacing:1px;color:var(--t3);text-transform:uppercase">Gross Wt</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function loadPending(id) {
+  const rec = S.records.find(r => r.id === id);
+  if (!rec) return;
+  S.pendingRec = rec;
+  document.getElementById('vNo').value  = rec.vehicle;
+  document.getElementById('tNo').value  = rec.ticket;
+  document.getElementById('mat').value  = rec.material;
+  document.getElementById('pty').value  = rec.party  || '';
+  document.getElementById('dst').value  = rec.dest   || '';
+  document.getElementById('rmk').value  = rec.remarks|| '';
+  // Restore weighments with gross locked, tare cleared for re-capture
+  if (rec.weighments?.length) {
+    S.weighments = JSON.parse(JSON.stringify(rec.weighments));
+    S.weighments.forEach(w => { w.tare=null; w.tareDt=null; w.net=null; });
+  } else {
+    S.weighments = [{ id:'wt_pending_0', label:'Weighment 1', gross: rec.gross, grossDt: rec.dt, tare:null, tareDt:null, net:null }];
+  }
+  renderWeighments();
+  recalcTotal();
+  document.getElementById('pendVNo').textContent   = rec.vehicle;
+  document.getElementById('pendTNo').textContent   = rec.ticket;
+  document.getElementById('pendGross').textContent = 'Gross: ' + (rec.gross?.toFixed(2)||'–') + ' kg';
+  document.getElementById('completeBanner').style.display = 'block';
+  document.getElementById('lookupPanel').style.display = 'none';
+  document.getElementById('addWtBtn').style.display = '';
+  document.getElementById('weighmentList').scrollIntoView({behavior:'smooth', block:'center'});
+  toast('Loaded ' + rec.ticket + ' – capture tare weights');
+}
+
+function cancelComplete() {
+  setTxMode('new');
+}
+
+function openRec(id) {
+  const r = S.records.find(rec => rec.id === id);
+  if (!r) return;
+  if (r.status === 'pending') {
+    // Switch to complete mode and pre-fill lookup
+    goTab('weigh');
+    setTxMode('complete');
+    document.getElementById('lookupQ').value = r.ticket;
+    lookupSearch();
+    toast('Tap the record to load it for completion','warn');
+  }
+}
+
+// ── Records ──────────────────────────────────────────────────────────────────
+function renderRecs() {
+  let recs=[...S.records];
+  const q=document.getElementById('srch').value.toLowerCase();
+  if(q) recs=recs.filter(r=>r.vehicle.toLowerCase().includes(q)||r.ticket.toLowerCase().includes(q)||(r.party||'').toLowerCase().includes(q));
+  if(S.filter==='today'){const td=new Date().toDateString(); recs=recs.filter(r=>new Date(r.dt).toDateString()===td);}
+  else if(S.filter==='week') recs=recs.filter(r=>Date.now()-new Date(r.dt).getTime()<7*864e5);
+  else if(!['all','today','week'].includes(S.filter)) recs=recs.filter(r=>(r.material||'').toLowerCase()===S.filter);
+  const el=document.getElementById('recList');
+  if(!recs.length){el.innerHTML='<div style="text-align:center;color:var(--t3);padding:38px;font-size:13px">No records found</div>';return;}
+  el.innerHTML=recs.map(r=>{
+    const dt=new Date(r.dt);
+    const ds=dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})+' '+dt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    return `<div class="rcard" onclick="openRec(${r.id})">
+      <div class="rtop">
+        <span class="rvno">${r.vehicle}</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${r.status==='pending'?'<span class="pbadge">⏳ PENDING</span>':'<span class="cbadge">✓ COMPLETE</span>'}
+          <span class="rtno">${r.ticket}</span>
+        </div>
+      </div>
+      <div class="rwts">
+        <div class="rwi"><div class="rwlbl">Gross</div><div class="rwval">${r.gross.toFixed(0)}</div></div>
+        <div class="rwi"><div class="rwlbl">Tare</div><div class="rwval">${r.status==='pending'?'<span style="color:var(--t3)">–</span>':r.tare.toFixed(0)}</div></div>
+        <div class="rwi"><div class="rwlbl">Net kg</div><div class="rwval net">${r.status==='pending'?'<span style="color:var(--t3)">–</span>':r.net.toFixed(0)}</div></div>
+      </div>
+      <div class="rbot">
+        <span class="rmeta">📅 ${ds}${r.party?' · '+r.party:''}${r.tyres&&r.tyres!=='–'?' · 🛞'+r.tyres+'T':''}</span>
+        ${r.material?`<span class="rmat">${r.material}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function updateStats(){
+  const td=new Date().toDateString();
+  const tr=S.records.filter(r=>new Date(r.dt).toDateString()===td);
+  const tn=tr.reduce((s,r)=>s+r.net,0);
+  document.getElementById('stTrips').textContent=tr.length;
+  document.getElementById('stNet').textContent=(tn/1000).toFixed(2)+'T';
+  document.getElementById('stAvg').textContent=tr.length?(tn/tr.length).toFixed(0):'0';
+}
+function setFilt(f,el){
+  S.filter=f;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on'); renderRecs();
+}
+function confirmClear(){
+  if(confirm('Clear ALL weighbridge records? This cannot be undone.')){
+    S.records=[]; localStorage.removeItem('mwb_records'); renderRecs(); updateStats(); toast('All records cleared');
+  }
+}
+function exportCSV(){
+  if(!S.records.length){toast('No records','warn');return;}
+  const h='Ticket,Vehicle,Tyres,Commodity,Party,Destination,Gross(kg),Tare(kg),Net(kg),Unit,BT Device,DateTime\n';
+  const rows=S.records.map(r=>[r.ticket,r.vehicle,r.tyres||'–',r.material,r.party,r.dest,r.gross.toFixed(2),(r.tare||0).toFixed(2),(r.net||0).toFixed(2),r.unit||'kg',r.bt,r.dt].join(',')).join('\n');
+  dl(h+rows,'mayuri_weighbridge_'+new Date().toISOString().slice(0,10)+'.csv','text/csv');
+  toast('CSV exported ✓');
+}
+function exportJSON(){
+  if(!S.records.length){toast('No records','warn');return;}
+  dl(JSON.stringify(S.records,null,2),'mayuri_backup_'+Date.now()+'.json','application/json');
+  toast('JSON backup exported ✓');
+}
+function dl(data,fname,mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:mime}));
+  a.download=fname; a.click();
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function goTab(t){
+  if(t !== 'scan' && scannerRunning) stopScanner();
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pg-'+t).classList.add('on');
+  document.getElementById('tab-'+t).classList.add('on');
+  if(t==='records'){renderRecs();updateStats();}
+  if(t==='settings'){updatePermissionsPanel();}
+  if(t==='bluetooth'){
+    document.getElementById('frame').addEventListener('change',()=>{
+      document.getElementById('regexRow').style.display=g('frame')==='Custom Regex'?'grid':'none';
+    });
+  }
+}
+
+// ── Raw monitor ───────────────────────────────────────────────────────────────
+function appendRaw(line){
+  const el=document.getElementById('rawMon');
+  if(el.children.length===1&&el.children[0].tagName==='SPAN') el.innerHTML='';
+  const d=document.createElement('div'); d.textContent=line;
+  el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function clearRaw(){ document.getElementById('rawMon').innerHTML='<span style="color:var(--t3)">// Log cleared</span>'; }
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let _tt;
+function toast(msg, type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='toast on'+(type?' '+type:'');
+  clearTimeout(_tt);
+  _tt=setTimeout(()=>el.classList.remove('on'),2600);
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function g(id){return document.getElementById(id)?.value||'';}
+function ts(){return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+
+// ── Printer Type Engine ──────────────────────────────────────────────────────
+
+const PRINTER_PROFILES = {
+  inkjet: {
+    label: '🖨 Inkjet Printer',
+    info: 'Full colour, graphics, logos supported · A4/A5 paper · High resolution',
+    paperSizes: ['a4','a5','letter'],
+    defaultPaper: 'a4',
+    fontFamily: 'Arial, sans-serif',
+    fontSize: '12px',
+    lineHeight: '1.8',
+    borderStyle: '1px solid #ccc',
+    showLogo: true,
+    monochrome: false,
+    compact: false,
+    autoCut: false,
+  },
+  laserjet: {
+    label: '⚡ LaserJet Printer',
+    info: 'Sharp monochrome output · A4/A5 paper · Fast, professional quality',
+    paperSizes: ['a4','a5','letter'],
+    defaultPaper: 'a4',
+    fontFamily: 'Arial, sans-serif',
+    fontSize: '12px',
+    lineHeight: '1.8',
+    borderStyle: '1px solid #000',
+    showLogo: true,
+    monochrome: true,
+    compact: false,
+    autoCut: false,
+  },
+  dotmatrix: {
+    label: '📟 Dot-Matrix Printer',
+    info: 'Continuous stationery · Monochrome · Compact layout · NLQ / Draft modes',
+    paperSizes: ['a4','letter','80mm'],
+    defaultPaper: 'a4',
+    fontFamily: '"Courier New", Courier, monospace',
+    fontSize: '11px',
+    lineHeight: '1.6',
+    borderStyle: '1px dashed #000',
+    showLogo: false,
+    monochrome: true,
+    compact: true,
+    autoCut: false,
+  },
+  thermal: {
+    label: '🧾 Thermal Printer',
+    info: 'Roll paper · 80mm or 58mm · Compact receipt layout · Auto-cut supported',
+    paperSizes: ['80mm','58mm'],
+    defaultPaper: '80mm',
+    fontFamily: '"Courier New", Courier, monospace',
+    fontSize: '11px',
+    lineHeight: '1.5',
+    borderStyle: 'none',
+    showLogo: false,
+    monochrome: true,
+    compact: true,
+    autoCut: true,
+  }
+};
+
+let activePrinterType = localStorage.getItem('printer_type') || 'inkjet';
+
+function setPrinterType(type) {
+  activePrinterType = type;
+  localStorage.setItem('printer_type', type);
+  // Sync settings page select
+  const sel = document.getElementById('printerType');
+  if (sel) sel.value = type;
+  applyPrinterType(type);
+  // Update modal buttons
+  document.querySelectorAll('.ptype-btn').forEach(b => b.classList.remove('on'));
+  const btn = document.getElementById('pt-' + type);
+  if (btn) btn.classList.add('on');
+  // Re-render ticket with new profile
+  if (document.getElementById('pModal').classList.contains('on')) applyPrinterStyleToTicket();
+}
+
+function applyPrinterType(type) {
+  activePrinterType = type;
+  const p = PRINTER_PROFILES[type];
+  if (!p) return;
+  // Show/hide dot-matrix quality row
+  const dmRow = document.getElementById('dmQualityRow');
+  if (dmRow) dmRow.style.display = (type === 'dotmatrix') ? 'flex' : 'none';
+  // Show/hide auto-cut row
+  const cutRow = document.getElementById('autoCutRow');
+  if (cutRow) cutRow.style.display = (type === 'thermal' || type === 'dotmatrix') ? 'flex' : 'none';
+  // Update paper size options
+  const paperSel = document.getElementById('paperSize');
+  if (paperSel) {
+    const all = ['a4','a5','letter','80mm','58mm'];
+    const labels = {a4:'A4', a5:'A5', letter:'Letter', '80mm':'80mm Roll', '58mm':'58mm Roll'};
+    paperSel.innerHTML = all.map(s =>
+      `<option value="${s}"${!p.paperSizes.includes(s)?' disabled':''}${s===p.defaultPaper?' selected':''}>${labels[s]}</option>`
+    ).join('');
+  }
+  // Update info badge
+  const badge = document.getElementById('printerInfoBadge');
+  if (badge) badge.textContent = p.info;
+}
+
+function applyPrinterStyleToTicket() {
+  const type = activePrinterType;
+  const p = PRINTER_PROFILES[type];
+  if (!p) return;
+  const tprev = document.getElementById('tprev');
+  if (!tprev) return;
+  const fs   = document.getElementById('ticketFontSize')?.value || p.fontSize;
+  const copies = parseInt(document.getElementById('printCopies')?.value) || 1;
+  tprev.style.fontFamily  = p.fontFamily;
+  tprev.style.fontSize    = fs;
+  tprev.style.lineHeight  = p.lineHeight;
+  tprev.style.border      = p.borderStyle;
+  tprev.style.filter      = p.monochrome ? 'grayscale(1)' : '';
+  tprev.style.maxWidth    = (type === 'thermal') ? '300px'
+                          : (type === 'dotmatrix') ? '420px'
+                          : '100%';
+  tprev.style.margin      = (type === 'thermal' || type === 'dotmatrix') ? '0 auto' : '0';
+  // Show/hide QR for compact printers
+  const qrContainer = document.getElementById('qrContainer');
+  if (qrContainer) qrContainer.style.display = (p.compact && type !== 'dotmatrix') ? 'none' : '';
+  // Copies indicator
+  const copiesNote = document.getElementById('printCopiesNote');
+  if (copiesNote) copiesNote.textContent = copies > 1 ? `📄 ${copies} copies will print` : '';
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+renderRecs(); updateStats();
+document.getElementById('tNo').value = String(S.ticketN);
+// Init printer type
+setPrinterType(activePrinterType);
+// Start with one weighment row
+addWeighment();
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PERMISSIONS ENGINE
+// Handles: Internet · Bluetooth · Camera · Storage
+// Web-based: uses Web APIs only (Chrome / Edge / Firefox)
+// ══════════════════════════════════════════════════════════════════════════════
+
+const PERMS = {
+  status: {
+    internet:  'unknown',
+    bluetooth: 'unknown',
+    camera:    'unknown',
+    storage:   'unknown'
+  },
+  meta: {
+    internet:  { icon:'🌐', label:'Internet',   desc:'Network access for sync & CDN' },
+    bluetooth: { icon:'📡', label:'Bluetooth',  desc:'Connect to RS232 weighbridge adapter' },
+    camera:    { icon:'📷', label:'Camera',     desc:'QR code scanner' },
+    storage:   { icon:'💾', label:'Storage',    desc:'Save CSV exports & backups' }
+  }
+};
+
+// ── Master request ────────────────────────────────────────────────────────────
+async function requestAllPermissions() {
+  await requestInternetPermission();
+  await requestBluetoothPermission();
+  await requestCameraPermission();
+  await requestStoragePermission();
+  updatePermissionsUI();
+  updatePermissionsPanel();
+}
+
+// ── Internet ─────────────────────────────────────────────────────────────────
+async function requestInternetPermission() {
+  PERMS.status.internet = 'checking';
+  try {
+    await fetch('https://www.google.com/generate_204', {
+      method: 'HEAD', mode: 'no-cors', cache: 'no-store',
+      signal: AbortSignal.timeout(4000)
+    });
+    PERMS.status.internet = 'granted';
+  } catch(e) {
+    PERMS.status.internet = navigator.onLine ? 'granted' : 'offline';
+  }
+  window.addEventListener('online',  () => { PERMS.status.internet = 'granted'; updatePermissionsUI(); updatePermissionsPanel(); });
+  window.addEventListener('offline', () => { PERMS.status.internet = 'offline'; updatePermissionsUI(); updatePermissionsPanel(); });
+}
+
+// ── Bluetooth ─────────────────────────────────────────────────────────────────
+async function requestBluetoothPermission() {
+  PERMS.status.bluetooth = 'checking';
+
+  // ── Web Bluetooth API (Chrome / Edge) ──
+  if (navigator.bluetooth) {
+    try {
+      const available = await navigator.bluetooth.getAvailability();
+      if (available) {
+        PERMS.status.bluetooth = 'granted';
+        permLog('bluetooth', '✓ Web Bluetooth API available');
+      } else {
+        PERMS.status.bluetooth = 'unavailable';
+        permLog('bluetooth', '⚠️ Bluetooth hardware not available');
+      }
+      navigator.bluetooth.addEventListener('availabilitychanged', (e) => {
+        PERMS.status.bluetooth = e.value ? 'granted' : 'unavailable';
+        updatePermissionsUI(); updatePermissionsPanel();
+      });
+    } catch(e) {
+      PERMS.status.bluetooth = 'error';
+      permLog('bluetooth', '✗ ' + e.message);
+    }
+  } else {
+    PERMS.status.bluetooth = 'not-supported';
+    permLog('bluetooth', '⚠️ Bluetooth API not supported in this browser');
+  }
+}
+
+// ── Camera ────────────────────────────────────────────────────────────────────
+async function requestCameraPermission() {
+  PERMS.status.camera = 'checking';
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    PERMS.status.camera = 'not-supported';
+    permLog('camera', '⚠️ Camera API not supported');
+    return;
+  }
+
+  // Check via Permissions API (no dialog)
+  if (navigator.permissions) {
+    try {
+      const ps = await navigator.permissions.query({ name: 'camera' });
+      PERMS.status.camera = ps.state; // 'granted' | 'prompt' | 'denied'
+      permLog('camera', 'Permissions API: ' + ps.state);
+      ps.onchange = () => {
+        PERMS.status.camera = ps.state;
+        updatePermissionsUI(); updatePermissionsPanel();
+        permLog('camera', 'Status changed: ' + ps.state);
+      };
+      if (ps.state === 'granted') return;
+      if (ps.state === 'denied') {
+        permLog('camera', '✗ Denied — grant in device Settings → Apps → Mayuri Weigh Bridge → Permissions');
+        return;
+      }
+    } catch(e) { /* Permissions API may not support camera query */ }
+  }
+
+  // Trigger dialog if state is 'prompt' or unknown
+  if (PERMS.status.camera !== 'denied') {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      stream.getTracks().forEach(t => t.stop()); // release immediately
+      PERMS.status.camera = 'granted';
+      permLog('camera', '✓ Camera permission granted');
+    } catch(e) {
+      PERMS.status.camera = e.name === 'NotAllowedError' ? 'denied' : 'error';
+      permLog('camera', '✗ ' + e.name + ': ' + e.message);
+    }
+  }
+}
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+async function requestStoragePermission() {
+  PERMS.status.storage = 'checking';
+
+  // Web / PWA storage check
+  if (navigator.storage && navigator.storage.persist) {
+    try {
+      const persisted = await navigator.storage.persist();
+      PERMS.status.storage = persisted ? 'granted' : 'prompt';
+      permLog('storage', persisted ? '✓ Persistent storage granted' : '⚠️ Non-persistent (data may be cleared)');
+    } catch(e) {
+      PERMS.status.storage = 'error';
+      permLog('storage', '✗ ' + e.message);
+    }
+  } else {
+    // Fallback: test localStorage
+    try {
+      localStorage.setItem('__perm_test__', '1');
+      localStorage.removeItem('__perm_test__');
+      PERMS.status.storage = 'granted';
+      permLog('storage', '✓ LocalStorage accessible');
+    } catch(e) {
+      PERMS.status.storage = 'denied';
+      permLog('storage', '✗ Storage blocked: ' + e.message);
+    }
+  }
+}
+
+// ── Permissions Status Bar (below header) ─────────────────────────────────────
+function updatePermissionsUI() {
+  const el = document.getElementById('permStatusBar');
+  if (!el) return;
+  const colorOf = s =>
+    ['granted','available','online'].includes(s)      ? 'var(--green)'  :
+    ['denied','disabled','unavailable','offline'].includes(s) ? 'var(--red)'    :
+    ['prompt','checking','unknown'].includes(s)        ? 'var(--orange)' : 'var(--t3)';
+
+  el.innerHTML = Object.keys(PERMS.status).map(k => {
+    const m = PERMS.meta[k];
+    const s = PERMS.status[k];
+    return `<div class="perm-chip" title="${m.label}: ${s}" onclick="recheckPermission('${k}')">
+      <span>${m.icon}</span>
+      <span style="color:${colorOf(s)};font-size:8px;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap">${s}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Permissions Panel (in Settings page) ──────────────────────────────────────
+function updatePermissionsPanel() {
+  const el = document.getElementById('permissionsPanel');
+  if (!el) return;
+  const colorOf = s =>
+    ['granted','available','online'].includes(s)      ? 'var(--green)'  :
+    ['denied','disabled','unavailable','offline'].includes(s) ? 'var(--red)'    :
+    ['prompt','checking','unknown'].includes(s)        ? 'var(--orange)' : 'var(--t3)';
+  const dotOf = s =>
+    ['granted','available','online'].includes(s)      ? 'var(--green)'  :
+    ['denied','disabled','unavailable','offline'].includes(s) ? 'var(--red)'    : 'var(--orange)';
+  const adviceOf = (k, s) => {
+    if (s === 'granted' || s === 'available' || s === 'online') return 'Permission granted ✓';
+    if (k === 'bluetooth' && s === 'disabled') return 'Enable Bluetooth in device settings';
+    if (k === 'bluetooth' && s === 'not-supported') return 'Use Chrome or Edge browser for Web Bluetooth';
+    if (k === 'camera'    && s === 'denied') return 'Grant in browser Site Settings → Camera';
+    if (k === 'storage'   && s === 'denied') return 'Allow storage in browser Site Settings';
+    if (k === 'internet'  && s === 'offline') return 'No network connection detected';
+    if (s === 'prompt') return 'Tap to request permission';
+    if (s === 'checking') return 'Checking...';
+    return 'Tap to retry';
+  };
+
+  el.innerHTML = Object.keys(PERMS.status).map(k => {
+    const m = PERMS.meta[k];
+    const s = PERMS.status[k];
+    return `
+    <div class="sitm" style="cursor:pointer" onclick="recheckPermission('${k}')">
+      <span class="sico">${m.icon}</span>
+      <div class="stxt">
+        <div class="snm">${m.label}</div>
+        <div class="sdesc">${m.desc}</div>
+        <div style="font-size:10px;color:${colorOf(s)};margin-top:3px;font-weight:600;letter-spacing:.5px;text-transform:uppercase">${adviceOf(k,s)}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div style="width:10px;height:10px;border-radius:50%;background:${dotOf(s)};box-shadow:0 0 6px ${dotOf(s)}"></div>
+        <div style="font-size:10px;color:${colorOf(s)};font-weight:700;letter-spacing:.5px;text-transform:uppercase">${s}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Per-permission re-check / re-request ──────────────────────────────────────
+async function recheckPermission(name) {
+  if (name === 'internet')  await requestInternetPermission();
+  if (name === 'bluetooth') await requestBluetoothPermission();
+  if (name === 'camera')    await requestCameraPermission();
+  if (name === 'storage')   await requestStoragePermission();
+  updatePermissionsUI();
+  updatePermissionsPanel();
+  const s = PERMS.status[name];
+  const m = PERMS.meta[name];
+  toast(m.label + ': ' + s,
+    ['granted','available','online'].includes(s) ? '' :
+    ['denied','disabled'].includes(s) ? 'err' : 'warn');
+}
+
+// ── Per-permission log (shown in perm panel debug lines) ─────────────────────
+function permLog(key, msg) {
+  // Optionally wire to syncLog or a dedicated console
+  console.log('[PERM:' + key + '] ' + msg);
+}
+
+// Request permissions on page load
+
+// Request on load
+requestAllPermissions();
+
+
+// Tyres dropdown — show custom input when "Other" selected
+document.getElementById('tyres').addEventListener('change', function() {
+  const isOther = this.value === 'other';
+  document.getElementById('tyresOtherWrap').style.display = isOther ? '' : 'none';
+  document.getElementById('rmkWrap').style.display        = isOther ? 'none' : '';
+});
+// Idle graph pulse while not connected
+(function idleGraph(){
+  if(S.bt.connected) return;
+  S.graphData.push(0); S.graphData.shift();
+  drawGraph();
+  setTimeout(idleGraph, 400);
+})();
+
+// ── QR Scanner ────────────────────────────────────────────────────────────────
+let qrScanner = null;
+let scannerRunning = false;
+// torchOn and toggleTorch() are defined in the Camera API section above
+let scanHistoryList = [];
+
+function startScanner() {
+  if (scannerRunning) return;
+  const startBtn = document.getElementById('scanStartBtn');
+  const stopBtn  = document.getElementById('scanStopBtn');
+  const torchBtn = document.getElementById('torchBtn');
+  const line     = document.getElementById('scanLine');
+
+  document.getElementById('scanResult').style.display = 'none';
+  document.getElementById('scanHint').textContent = 'Requesting camera access...';
+
+  // Use real Camera API to request permission first
+  startCamera().then(stream => {
+    if (!stream) {
+      document.getElementById('scanHint').textContent = '⚠️ Camera access denied. Grant permission in device settings.';
+      return;
+    }
+    // Release our manual stream — html5-qrcode will open its own via getUserMedia
+    stopCamera();
+
+    qrScanner = new Html5Qrcode('qr-reader');
+
+    const config = {
+      fps: 15,
+      qrbox: { width: 220, height: 220 },
+      aspectRatio: 1.0,
+      supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    };
+
+    qrScanner.start(
+      { facingMode: 'environment' },
+      config,
+      (decodedText) => handleScanResult(decodedText),
+      () => { /* ignore per-frame decode errors */ }
+    ).then(() => {
+      scannerRunning = true;
+      startBtn.style.display = 'none';
+      stopBtn.style.display  = '';
+      torchBtn.style.display = '';
+      line.classList.add('active');
+      document.getElementById('scanHint').textContent = 'Scanning… hold camera steady over QR code';
+      PERMS.status.camera = 'granted';
+      updatePermissionsUI(); updatePermissionsPanel();
+    }).catch(err => {
+      document.getElementById('scanHint').textContent = '⚠️ Camera error: ' + err.message;
+      toast('Camera error: ' + err.message, 'err');
+      PERMS.status.camera = 'denied';
+      updatePermissionsUI(); updatePermissionsPanel();
+    });
+  });
+}
+
+function stopScanner() {
+  if (!qrScanner || !scannerRunning) return;
+  qrScanner.stop().then(() => {
+    scannerRunning = false;
+    torchOn = false;
+    stopCamera(); // ensure MediaStream is fully released
+    document.getElementById('scanStartBtn').style.display = '';
+    document.getElementById('scanStopBtn').style.display  = 'none';
+    document.getElementById('torchBtn').style.display     = 'none';
+    document.getElementById('scanLine').classList.remove('active');
+    document.getElementById('scanHint').textContent = 'Point camera at a Mayuri Weigh Bridge QR code';
+    document.getElementById('qr-reader').innerHTML = '';
+  }).catch(e => console.warn('Stop scanner error:', e));
+}
+
+// toggleTorch() is defined in Camera API section — delegates to setTorch()
+
+function handleScanResult(text) {
+  // Stop scanner after successful read
+  stopScanner();
+
+  // Parse the QR data — format: "KEY:VALUE | KEY:VALUE | ..."
+  const parsed = {};
+  text.split('|').forEach(part => {
+    const sep = part.indexOf(':');
+    if (sep > -1) {
+      const k = part.slice(0, sep).trim();
+      const v = part.slice(sep + 1).trim();
+      parsed[k] = v;
+    }
+  });
+
+  // Try to match against a saved record by ticket number
+  const ticketNo = parsed['Ticket'] || '';
+  const matchedRec = S.records.find(r => r.ticket === ticketNo);
+
+  // Build result display
+  const card = document.getElementById('scanResultCard');
+  const statusBadge = matchedRec
+    ? (matchedRec.status === 'pending'
+        ? '<span class="pbadge" style="margin-left:6px">⏳ PENDING</span>'
+        : '<span class="cbadge" style="margin-left:6px">✓ COMPLETE</span>')
+    : '';
+
+  card.innerHTML = `
+    <div class="sr-row"><span class="sr-key">Ticket</span><span class="sr-val">${parsed['Ticket']||'–'}${statusBadge}</span></div>
+    <div class="sr-row"><span class="sr-key">Vehicle</span><span class="sr-val">${parsed['Vehicle']||'–'}</span></div>
+    <div class="sr-row"><span class="sr-key">Commodity</span><span class="sr-val">${parsed['Commodity']||parsed['Material']||'–'}</span></div>
+    <div class="sr-row"><span class="sr-key">Party</span><span class="sr-val">${parsed['Party']||'–'}</span></div>
+    <div class="sr-row"><span class="sr-key">Gross</span><span class="sr-val">${parsed['Gross']||'–'}</span></div>
+    <div class="sr-row"><span class="sr-key">Tare</span><span class="sr-val">${parsed['Tare']||'–'}</span></div>
+    <div class="sr-row"><span class="sr-key">Net Wt</span><span class="sr-val net">${parsed['Net']||'–'}</span></div>
+    <div class="sr-row"><span class="sr-key">Date</span><span class="sr-val" style="font-size:10px">${parsed['Date']||'–'}</span></div>`;
+
+  // Show/hide load button based on whether it's a pending record
+  const loadBtn = document.getElementById('scanLoadBtn');
+  if (matchedRec && matchedRec.status === 'pending') {
+    loadBtn.style.display = '';
+    loadBtn.textContent = '⚖️ COMPLETE TRANSACTION';
+    loadBtn.onclick = () => completeFromScan(matchedRec.id);
+  } else if (matchedRec && matchedRec.status === 'complete') {
+    loadBtn.style.display = '';
+    loadBtn.textContent = '🖨️ REPRINT TICKET';
+    loadBtn.onclick = () => reprintFromScan(matchedRec.id);
+  } else {
+    loadBtn.style.display = 'none';
+  }
+
+  document.getElementById('scanResult').style.display = 'block';
+  document.getElementById('scanHint').textContent = '✓ QR code scanned successfully';
+
+  // Save to scan history
+  const histEntry = {
+    text,
+    parsed,
+    matchedId: matchedRec ? matchedRec.id : null,
+    scannedAt: new Date().toISOString()
+  };
+  scanHistoryList.unshift(histEntry);
+  if (scanHistoryList.length > 10) scanHistoryList.pop();
+  renderScanHistory();
+  toast('QR code scanned ✓');
+}
+
+function completeFromScan(id) {
+  goTab('weigh');
+  setTxMode('complete');
+  setTimeout(() => {
+    const rec = S.records.find(r => r.id === id);
+    if (rec) loadPending(id);
+  }, 100);
+}
+
+function reprintFromScan(id) {
+  const rec = S.records.find(r => r.id === id);
+  if (!rec) return;
+  // Populate form fields temporarily for showTicket
+  S.grossWt = rec.gross;
+  S.tareWt  = rec.tare;
+  document.getElementById('vNo').value = rec.vehicle;
+  document.getElementById('mat').value = rec.material;
+  document.getElementById('pty').value = rec.party  || '';
+  document.getElementById('dst').value = rec.dest   || '';
+  document.getElementById('rmk').value = rec.remarks|| '';
+  S.pendingRec = rec;
+  showTicket();
+}
+
+function scanAgain() {
+  document.getElementById('scanResult').style.display = 'none';
+  document.getElementById('qr-reader').innerHTML = '';
+  document.getElementById('scanHint').textContent = 'Point camera at a Mayuri Weighbridge QR code';
+  document.getElementById('scanStartBtn').style.display = '';
+  document.getElementById('scanStopBtn').style.display = 'none';
+  document.getElementById('torchBtn').style.display = 'none';
+  document.getElementById('scanLine').classList.remove('active');
+  scannerRunning = false;
+}
+
+function renderScanHistory() {
+  const el = document.getElementById('scanHistory');
+  if (!scanHistoryList.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--t3);padding:24px;font-size:13px">No scans yet</div>';
+    return;
+  }
+  el.innerHTML = scanHistoryList.map((h, i) => {
+    const p = h.parsed;
+    const t = new Date(h.scannedAt).toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    const matched = h.matchedId ? S.records.find(r => r.id === h.matchedId) : null;
+    const badge = matched
+      ? (matched.status === 'pending' ? '⏳' : '✓')
+      : '❓';
+    return `<div class="scan-hist-item" onclick="replayScan(${i})">
+      <span class="shi-ico">${badge}</span>
+      <div class="shi-info">
+        <div class="shi-ticket">Ticket ${p['Ticket']||'?'} · ${p['Vehicle']||'?'}</div>
+        <div class="shi-meta">${p['Commodity']||'–'} · Net: ${p['Net']||'–'}</div>
+      </div>
+      <span class="shi-time">${t}</span>
+    </div>`;
+  }).join('');
+}
+
+function replayScan(idx) {
+  const h = scanHistoryList[idx];
+  if (h) handleScanResult(h.text);
+}
+
+// ══════════════════════════════════════════════════════════
+// SYNC ENGINE
+// ══════════════════════════════════════════════════════════
+
+const SYNC = {
+  provider: localStorage.getItem('sync_provider') || null,
+  config:   JSON.parse(localStorage.getItem('sync_config') || '{}'),
+  lastSync: localStorage.getItem('sync_last') || null,
+  syncing:  false
+};
+
+// ── Provider selection ────────────────────────────────────
+function selectProvider(p) {
+  SYNC.provider = p;
+  document.querySelectorAll('.prov-btn').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.sync-cfg').forEach(c => c.style.display = 'none');
+  document.getElementById('prov-' + p).classList.add('on');
+  document.getElementById('cfg-'  + p).style.display = 'block';
+  loadSyncConfigToForm(p);
+  updateSyncUI();
+}
+
+function loadSyncConfigToForm(p) {
+  const c = SYNC.config[p] || {};
+  const set = (id, val) => { const el = document.getElementById(id); if(el && val) el.value = val; };
+  if (p === 'custom')   { set('customUrl', c.url); set('customKey', c.key); if(c.method) document.getElementById('customMethod').value = c.method; }
+  if (p === 'firebase') { set('fbProjectId', c.projectId); set('fbApiKey', c.apiKey); set('fbCollection', c.collection); if(c.type) document.getElementById('fbType').value = c.type; }
+  if (p === 'supabase') { set('sbUrl', c.url); set('sbKey', c.key); set('sbTable', c.table); }
+  if (p === 'sheets')   { set('gsUrl', c.url); set('gsKey', c.key); }
+  if (p === 'local')    { set('localUrl', c.url); set('localKey', c.key); }
+  if (p === 'webhook')  { set('whUrl', c.url); set('whSecret', c.secret); if(c.auto) document.getElementById('whAutoTog').classList.add('on'); }
+}
+
+function saveSyncConfig() {
+  const p = SYNC.provider;
+  if (!p) { toast('Select a provider first','warn'); return; }
+  const g2 = id => document.getElementById(id)?.value || '';
+  let cfg = {};
+  if (p === 'custom')   cfg = { url: g2('customUrl'), key: g2('customKey'), method: g2('customMethod') };
+  if (p === 'firebase') cfg = { projectId: g2('fbProjectId'), apiKey: g2('fbApiKey'), collection: g2('fbCollection'), type: g2('fbType') };
+  if (p === 'supabase') cfg = { url: g2('sbUrl'), key: g2('sbKey'), table: g2('sbTable') };
+  if (p === 'sheets')   cfg = { url: g2('gsUrl'), key: g2('gsKey') };
+  if (p === 'local')    cfg = { url: g2('localUrl'), key: g2('localKey') };
+  if (p === 'webhook')  cfg = { url: g2('whUrl'), secret: g2('whSecret'), auto: document.getElementById('whAutoTog').classList.contains('on') };
+  SYNC.config[p] = cfg;
+  localStorage.setItem('sync_provider', p);
+  localStorage.setItem('sync_config',   JSON.stringify(SYNC.config));
+  toast('Sync config saved ✓');
+  syncLog('Config saved for provider: ' + p);
+  updateSyncUI();
+}
+
+// ── Test connection ───────────────────────────────────────
+async function testConnection(p) {
+  syncLog('Testing ' + p + ' connection...');
+  setSyncBusy(true);
+  try {
+    const result = await doSyncPush(p, [S.records[0] || { ticket:'TEST', vehicle:'TEST', dt: new Date().toISOString() }], true);
+    syncLog('✓ Connection OK: ' + p);
+    toast('Connection successful ✓');
+    setSyncBusy(false);
+    setSyncOk();
+  } catch(e) {
+    syncLog('✗ Connection failed: ' + e.message);
+    toast('Connection failed: ' + e.message, 'err');
+    setSyncBusy(false);
+    setSyncErr();
+  }
+}
+
+// ── Push records to provider ──────────────────────────────
+async function doSyncPush(provider, records, testMode = false) {
+  const p    = provider || SYNC.provider;
+  const cfg  = SYNC.config[p] || {};
+  const body = JSON.stringify({ records, device: 'Mayuri Weighbridge', timestamp: new Date().toISOString(), test: testMode });
+
+  const headers = { 'Content-Type': 'application/json' };
+
+  if (p === 'custom' || p === 'local') {
+    if (!cfg.url) throw new Error('URL not configured');
+    if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
+    const method = cfg.method || 'POST';
+    const res = await fetch(cfg.url, { method, headers, body });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json().catch(() => ({}));
+  }
+
+  if (p === 'firebase') {
+    if (!cfg.projectId || !cfg.apiKey) throw new Error('Firebase not configured');
+    const col = cfg.collection || 'weighbridge_records';
+    if (cfg.type === 'firestore') {
+      // Firestore REST
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/${col}?key=${cfg.apiKey}`;
+      for (const rec of records) {
+        const fields = {};
+        Object.keys(rec).forEach(k => { fields[k] = { stringValue: String(rec[k] ?? '') }; });
+        const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ fields }) });
+        if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
+      }
+    } else {
+      // Realtime DB REST
+      const url = `https://${cfg.projectId}-default-rtdb.firebaseio.com/${col}.json?auth=${cfg.apiKey}`;
+      const data = {};
+      records.forEach(r => { data[r.id || Date.now()] = r; });
+      const res = await fetch(url, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      if (!res.ok) throw new Error('RTDB HTTP ' + res.status);
+    }
+    return {};
+  }
+
+  if (p === 'supabase') {
+    if (!cfg.url || !cfg.key) throw new Error('Supabase not configured');
+    const table = cfg.table || 'weighbridge_records';
+    const url   = `${cfg.url}/rest/v1/${table}`;
+    headers['apikey']        = cfg.key;
+    headers['Authorization'] = 'Bearer ' + cfg.key;
+    headers['Prefer']        = 'resolution=merge-duplicates';
+    const res = await fetch(url, { method:'POST', headers, body: JSON.stringify(records) });
+    if (!res.ok) throw new Error('Supabase HTTP ' + res.status);
+    return {};
+  }
+
+  if (p === 'sheets') {
+    if (!cfg.url) throw new Error('Apps Script URL not configured');
+    if (cfg.key) headers['X-Secret'] = cfg.key;
+    const res = await fetch(cfg.url, { method:'POST', headers, body });
+    if (!res.ok) throw new Error('Sheets HTTP ' + res.status);
+    return {};
+  }
+
+  if (p === 'webhook') {
+    if (!cfg.url) throw new Error('Webhook URL not configured');
+    if (cfg.secret) headers['X-Webhook-Secret'] = cfg.secret;
+    const res = await fetch(cfg.url, { method:'POST', headers, body });
+    if (!res.ok) throw new Error('Webhook HTTP ' + res.status);
+    return {};
+  }
+
+  throw new Error('Unknown provider: ' + p);
+}
+
+// ── Pull records from provider ────────────────────────────
+async function doSyncPull(provider) {
+  const p   = provider || SYNC.provider;
+  const cfg = SYNC.config[p] || {};
+  const headers = { 'Content-Type': 'application/json' };
+
+  if (p === 'custom' || p === 'local') {
+    if (!cfg.url) throw new Error('URL not configured');
+    if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
+    const res = await fetch(cfg.url, { method:'GET', headers });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    return Array.isArray(data) ? data : (data.records || []);
+  }
+
+  if (p === 'firebase') {
+    if (!cfg.projectId || !cfg.apiKey) throw new Error('Firebase not configured');
+    const col = cfg.collection || 'weighbridge_records';
+    if (cfg.type === 'firestore') {
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/${col}?key=${cfg.apiKey}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Firestore HTTP ' + res.status);
+      const data = await res.json();
+      return (data.documents || []).map(doc => {
+        const r = {};
+        Object.keys(doc.fields || {}).forEach(k => { r[k] = doc.fields[k].stringValue || doc.fields[k].integerValue || ''; });
+        return r;
+      });
+    } else {
+      const url = `https://${cfg.projectId}-default-rtdb.firebaseio.com/${col}.json?auth=${cfg.apiKey}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('RTDB HTTP ' + res.status);
+      const data = await res.json();
+      return data ? Object.values(data) : [];
+    }
+  }
+
+  if (p === 'supabase') {
+    if (!cfg.url || !cfg.key) throw new Error('Supabase not configured');
+    const table = cfg.table || 'weighbridge_records';
+    headers['apikey']        = cfg.key;
+    headers['Authorization'] = 'Bearer ' + cfg.key;
+    const res = await fetch(`${cfg.url}/rest/v1/${table}?select=*`, { headers });
+    if (!res.ok) throw new Error('Supabase HTTP ' + res.status);
+    return await res.json();
+  }
+
+  throw new Error(p + ' does not support pull');
+}
+
+// ── Merge remote records into local ──────────────────────
+function mergeRecords(remote) {
+  const mode = document.getElementById('conflictMode')?.value || 'newest';
+  let changed = 0;
+  remote.forEach(rem => {
+    const idx = S.records.findIndex(r => String(r.id) === String(rem.id));
+    if (idx === -1) {
+      // New record from remote
+      S.records.push(rem);
+      changed++;
+    } else {
+      const local = S.records[idx];
+      let use = local;
+      if (mode === 'remote') use = rem;
+      else if (mode === 'newest') use = (new Date(rem.dt) > new Date(local.dt)) ? rem : local;
+      S.records[idx] = use;
+      changed++;
+    }
+  });
+  if (changed) {
+    S.records.sort((a,b) => new Date(b.dt) - new Date(a.dt));
+    localStorage.setItem('mwb_records', JSON.stringify(S.records));
+  }
+  return changed;
+}
+
+// ── Public sync actions ───────────────────────────────────
+async function syncNow() {
+  if (!SYNC.provider) { toast('Configure a sync provider first','warn'); return; }
+  await syncPush();
+  if (SYNC.provider !== 'webhook') await syncPull();
+}
+
+async function syncPush() {
+  if (!SYNC.provider) { toast('No sync provider','warn'); return; }
+  setSyncBusy(true);
+  syncLog('⬆ Pushing ' + S.records.length + ' records to ' + SYNC.provider + '...');
+  try {
+    await doSyncPush(SYNC.provider, S.records);
+    SYNC.lastSync = new Date().toISOString();
+    localStorage.setItem('sync_last', SYNC.lastSync);
+    syncLog('✓ Push complete (' + S.records.length + ' records)');
+    toast('Synced ✓ (' + S.records.length + ' records)');
+    setSyncOk();
+  } catch(e) {
+    syncLog('✗ Push failed: ' + e.message);
+    toast('Sync failed: ' + e.message, 'err');
+    setSyncErr();
+  }
+  setSyncBusy(false);
+  updateSyncUI();
+}
+
+async function syncPull() {
+  if (!SYNC.provider || SYNC.provider === 'webhook') { toast('Pull not supported for this provider','warn'); return; }
+  setSyncBusy(true);
+  syncLog('⬇ Pulling from ' + SYNC.provider + '...');
+  try {
+    const remote = await doSyncPull(SYNC.provider);
+    const merged = mergeRecords(remote);
+    syncLog('✓ Pull complete — merged ' + merged + ' records');
+    toast('Pull complete ✓');
+    setSyncOk();
+    renderRecs(); updateStats();
+    document.getElementById('syncRemote').textContent = remote.length;
+  } catch(e) {
+    syncLog('✗ Pull failed: ' + e.message);
+    toast('Pull failed: ' + e.message, 'err');
+    setSyncErr();
+  }
+  setSyncBusy(false);
+  updateSyncUI();
+}
+
+// ── Auto-sync hook (called after saveRec) ─────────────────
+function maybeAutoSync() {
+  if (document.getElementById('autoSyncTog')?.classList.contains('on') && SYNC.provider) {
+    syncPush();
+  }
+  if (document.getElementById('whAutoTog')?.classList.contains('on') && SYNC.config.webhook?.url) {
+    doSyncPush('webhook', [S.records[0]]).catch(e => syncLog('Webhook error: ' + e.message));
+  }
+}
+
+// ── UI helpers ────────────────────────────────────────────
+function setSyncBusy(b) {
+  SYNC.syncing = b;
+  const dot = document.getElementById('syncDot');
+  if (b) dot.className = 'sync-dot busy';
+}
+function setSyncOk()  { document.getElementById('syncDot').className = 'sync-dot ok'; }
+function setSyncErr() { document.getElementById('syncDot').className = 'sync-dot err'; }
+
+function updateSyncUI() {
+  const p = SYNC.provider;
+  const provNames = { custom:'Custom API', firebase:'Firebase', supabase:'Supabase', sheets:'Google Sheets', local:'Local Network', webhook:'Webhook' };
+  const provIcos  = { custom:'🌐', firebase:'🔥', supabase:'⚡', sheets:'📊', local:'🏠', webhook:'🪝' };
+  document.getElementById('syncProviderLabel').textContent = p ? provNames[p] : 'No Provider Configured';
+  document.getElementById('syncIco').textContent           = p ? provIcos[p]  : '☁️';
+  document.getElementById('syncStatusMsg').textContent     = p ? 'Provider: ' + provNames[p] : 'Configure a sync provider below';
+  document.getElementById('syncLastTime').textContent      = SYNC.lastSync ? 'Last sync: ' + new Date(SYNC.lastSync).toLocaleString('en-IN') : 'Last sync: Never';
+  document.getElementById('syncLocal').textContent         = S.records.length;
+  document.getElementById('syncPending').textContent       = S.records.filter(r => !r.synced).length;
+}
+
+function syncLog(msg) {
+  const el = document.getElementById('syncLog');
+  if (!el) return;
+  if (el.children.length === 1 && el.children[0].tagName === 'SPAN') el.innerHTML = '';
+  const d = document.createElement('div');
+  const t = new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  d.textContent = '[' + t + '] ' + msg;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+function clearSyncLog() {
+  document.getElementById('syncLog').innerHTML = '<span style="color:var(--t3)">// Log cleared</span>';
+}
+
+// ── Restore saved provider on load ────────────────────────
+(function initSync() {
+  const p = SYNC.provider;
+  if (p) {
+    document.getElementById('prov-' + p)?.classList.add('on');
+    document.getElementById('cfg-'  + p) && (document.getElementById('cfg-' + p).style.display = 'block');
+    loadSyncConfigToForm(p);
+  }
+  updateSyncUI();
+})();
+
+// ── PWA Install Prompt ────────────────────────────────────────────────────────
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  // Show install banner
+  const banner = document.getElementById('installBanner');
+  if (banner) banner.style.display = 'flex';
+});
+
+document.getElementById('installBtn')?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  console.log('[PWA] Install outcome:', outcome);
+  deferredInstallPrompt = null;
+  document.getElementById('installBanner').style.display = 'none';
+  if (outcome === 'accepted') toast('Mayuri Weigh Bridge installed ✓');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  document.getElementById('installBanner').style.display = 'none';
+  toast('App installed successfully ✓');
+  console.log('[PWA] App installed');
+});
+
+// Handle display-mode change (standalone = installed)
+window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+  if (e.matches) {
+    document.getElementById('installBanner').style.display = 'none';
+  }
+});
+
+// ── Background sync registration ──────────────────────────────────────────────
+async function registerBackgroundSync() {
+  if ('serviceWorker' in navigator && 'SyncManager' in window) {
+    try {
+      const sw = await navigator.serviceWorker.ready;
+      await sw.sync.register('mayuri-sync');
+      console.log('[PWA] Background sync registered');
+    } catch(e) {
+      console.warn('[PWA] Background sync not available:', e.message);
+    }
+  }
+}
+
+// Register background sync when trying to sync data
+const _origSyncPush = typeof syncPush !== 'undefined' ? syncPush : null;
+
+const APP_VERSION = '1.0.0';
+const APP_NAME    = 'Mayuri Weigh Bridge ®';
+const APP_BUILD   = new Date('2025-01-01').getFullYear(); // update on release
+
+// Inject version into footer
+document.getElementById('appFooter').textContent =
+  `v${APP_VERSION} | ${APP_NAME} Systems`;
+
+</script>
+
+<!-- ─── FOOTER ─── -->
+<footer id="appFooter" style="
+  text-align:center;
+  opacity:0.45;
+  font-size:10px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  font-family:'Share Tech Mono',monospace;
+  color:var(--t2);
+  padding:10px 16px 18px;
+  border-top:1px solid var(--b1);
+  background:var(--bg2);
+  position:relative;
+  z-index:1;
+">
+  v1.0.0 | Mayuri Weigh Bridge ® Systems
+</footer>
+
+</body>
+</html>
